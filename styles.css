@@ -2151,3 +2151,20 @@ html, body { overflow-x: clip }
 .mnav-cur .seg [aria-pressed="true"] { background: var(--bg); box-shadow: 0 1px 3px rgba(15, 28, 40, .18) }
 @media (max-width: 760px) { .bar-cur { display: none } }
 .bar.over .bar-saved, .bar.over .bar-cur-btn { color: #fff }
+
+/* ---------- nav: "For providers" menu, items as small cards with a one-line description ---------- */
+.nav-menu-end .nav-dropdown { left: auto; right: -12px }
+.nav .nav-cards { min-width: 280px }
+.nav .nav-cards a { display: grid; gap: 2px; padding: 10px 12px; line-height: 1.3 }
+.nav .nav-cards b { font-weight: 600; color: var(--ink) }
+.nav .nav-cards span { font-size: 13px; font-weight: 400; color: var(--muted) }
+
+/* ---------- login: sample users as role cards (same look as sign-up) ---------- */
+.auth-try .try-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin: 4px 0 12px }
+.auth-try .try-grid button { position: relative; display: grid; gap: 2px; padding: 12px 12px 12px 38px; min-height: 64px; align-content: start }
+.auth-try .try-grid button b { font-size: 14.5px }
+.auth-try .try-grid button .note { font-weight: 400; font-size: 12.5px }
+.auth-try .try-grid button[aria-checked="true"] { border-color: var(--brand-navy); box-shadow: inset 0 0 0 1px var(--brand-navy); background: var(--selected) }
+.auth-try .try-grid button[aria-checked="true"] .role-dot { border-color: var(--brand-navy); box-shadow: inset 0 0 0 4px var(--surface); background: var(--brand-navy) }
+#try-what { margin: 0 0 10px }
+@media (max-width: 380px) { .auth-try .try-grid button { padding: 10px 10px 10px 34px; min-height: 0 } .auth-try .try-grid .role-dot { left: 10px; top: 12px } }

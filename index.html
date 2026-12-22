@@ -370,6 +370,10 @@ const hrefFor = (path, q) => {
   return "#" + path + (s ? "?" + s : "");
 };
 
+/* Provider pages, grouped under one "For providers" menu so the main nav stays short. */
+const PRO_PATHS = ["/list", "/pricing", "/dashboard", "/moderation"];
+const proLinks = () => [["/list", "List your property", "How listing and verification work"], ["/pricing", "Pricing", "Plans, Boosts and Featured spots"],
+  ["/dashboard", "Dashboard", "Manage your listings and leads"], ...(getSession()?.moderator ? [["/moderation", "Moderation", "Review reports and new listings"]] : [])];
 function renderNav(r) {
   const on = r.path === "/", cat = r.q.cat;
   const cur = c => c ? ' aria-current="page"' : "";
@@ -378,8 +382,8 @@ function renderNav(r) {
     <div class="nav-dropdown" role="menu">${BUY.map(([t, l]) => `<a role="menuitem" href="${t ? "#/?type=" + t : "#/"}">${l}</a>`).join("")}</div></div>
     <a href="#/?cat=rent"${cur(on && cat === "rent")}>Rent</a>
     <a href="#/?cat=short_stay"${cur(on && cat === "short_stay")}>Short Stay</a>
-    <a href="#/list"${cur(r.path === "/list")}>List Your Property</a>
-    <a href="#/dashboard"${cur(r.path === "/dashboard")}>Dashboard</a>${getSession()?.moderator ? `<a href="#/moderation"${cur(r.path === "/moderation")}>Moderation</a>` : ""}`;
+    <div class="nav-menu nav-menu-end"><a href="#/list"${cur(PRO_PATHS.includes(r.path))} aria-haspopup="true">For providers <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
+    <div class="nav-dropdown nav-cards" role="menu">${proLinks().map(([h, t, d]) => `<a role="menuitem" href="#${h}"${r.path === h ? ' aria-current="true"' : ""}><b>${t}</b><span>${d}</span></a>`).join("")}</div></div>`;
   const bs = $("#barsaved"); if (bs) r.path === "/saved" ? bs.setAttribute("aria-current", "page") : bs.removeAttribute("aria-current");
   const bm = $("#barmsg"); if (bm) r.path.startsWith("/messages") ? bm.setAttribute("aria-current", "page") : bm.removeAttribute("aria-current");
   msgBadge();
@@ -389,8 +393,8 @@ function renderNav(r) {
     ${BUY.map(([t, l]) => `<a href="${t ? "#/?type=" + t : "#/"}"${curT(t)} class="sub">${l}</a>`).join("")}
     <a href="#/?cat=rent"${cur(on && cat === "rent")}>Rent</a>
     <a href="#/?cat=short_stay"${cur(on && cat === "short_stay")}>Short Stay</a>
-    <a href="#/list"${cur(r.path === "/list")}>List Your Property</a>
-    <a href="#/dashboard"${cur(r.path === "/dashboard")}>Dashboard</a>${getSession()?.moderator ? `<a href="#/moderation"${cur(r.path === "/moderation")}>Moderation</a>` : ""}
+    <span class="mnav-h">For providers</span>
+    ${proLinks().map(([h, t]) => `<a href="#${h}"${cur(r.path === h)} class="sub">${t}</a>`).join("")}
     <a href="#/messages"${cur(r.path.startsWith("/messages"))}>Messages<span class="mnav-msg-n"></span></a>
     <a href="#/saved"${cur(r.path === "/saved")}>Saved properties<span class="mnav-saved-n">${getFavs().length ? ` (${getFavs().length})` : ""}</span></a>
     <div class="mnav-cur" role="group" aria-label="Display currency"><span class="mnav-h">Currency</span><div class="seg">${["GHS", "USD"].map(c => `<button type="button" data-cur="${c}" aria-pressed="${getCur() === c}">${c === "USD" ? "US$" : "GHS"}</button>`).join("")}</div></div>
@@ -1888,6 +1892,8 @@ async function hashPassword(pw, salt) {
   return "fnv$" + (h >>> 0).toString(16);
 }
 const newId = () => crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+/* Sample log-ins on the login page, one per kind of user. Providers come from the pilot's sample listings. */
+const SAMPLE_SEEKER = { accountId: "sample-seeker", name: "Kofi Mensah", email: "kofi.sample@example.com", role: "seeker" };
 const sessionFor = a => ({ accountId: a.id, name: a.name, email: a.email, role: a.role, business: a.business || "", ...(a.role !== "seeker" && { providerId: "acct-" + a.id }) });
 const currentAccount = () => { const s = getSession(); return s?.accountId ? getAccounts().find(a => a.id === s.accountId) || null : null; };
 const afterAuth = (sess, q) => sess.providerId ? "#/dashboard" : q.next && q.next !== "dashboard" ? "#/" + q.next.replace(/^\/+/, "") : "#/account";
@@ -1913,10 +1919,12 @@ function renderAuth(kind, q = {}) {
   <p class="note auth-local">Preview: accounts are saved in this browser only, so they won't appear on another device.</p>
   </section>
   ${login ? `<section class="auth-try" aria-labelledby="try-h"><h2 id="try-h">No account? Explore with a sample one</h2>
-    <p class="note">Accounts in this preview live in one browser. These sample log-ins open the provider and moderator views with the pilot's sample listings.</p>
-    <div class="auth-opt"><h3>As a provider</h3><p class="note">Their listings, placements and when they end.</p>
-      <label class="field">Sample provider<select class="input" id="acct">${PROVIDERS().map(p => `<option value="${esc(p.id)}">${esc(provLabel(p))}</option>`).join("")}</select></label>
-      <button type="button" class="btn" id="sample-go">Open their dashboard</button></div>
+    <p class="note">Accounts in this preview live in one browser. Pick a kind of user to test the site as them, with the pilot's sample listings.</p>
+    <div class="auth-opt"><h3 id="try-role-l">Log in as a</h3>
+      <div class="role-grid try-grid" role="radiogroup" aria-labelledby="try-role-l">${ROLES.map(([v, t, d], i) => `<button type="button" role="radio" data-try="${v}" aria-checked="${!i}" tabindex="${i ? -1 : 0}"><span class="role-dot" aria-hidden="true"></span><b>${t}</b><span class="note">${d}</span></button>`).join("")}</div>
+      <label class="field" id="acct-f" hidden><span id="acct-l">Sample account</span><select class="input" id="acct"></select></label>
+      <p class="note" id="try-what"></p>
+      <button type="button" class="btn" id="sample-go"></button></div>
     <div class="auth-opt"><h3>As a moderator</h3><p class="note">New listings to review, reports and advertiser checks.</p>
       <button type="button" class="btn ghost" id="sample-mod">Open moderation as a sample moderator</button></div></section>` : ""}
   </div>`;
@@ -1942,7 +1950,34 @@ function renderAuth(kind, q = {}) {
   const pwBtn = f.querySelector(".pw-show");
   if (pwBtn) pwBtn.onclick = () => { const show = f.elements.password.type === "password"; f.elements.password.type = show ? "text" : "password"; pwBtn.textContent = show ? "Hide" : "Show"; pwBtn.setAttribute("aria-pressed", String(show)); };
   if ($("#sample-mod")) $("#sample-mod").onclick = () => { setSession({ moderator: true, role: "moderator", name: "Abena (moderator)" }); location.hash = "#/moderation"; };
-  if ($("#sample-go")) $("#sample-go").onclick = () => { const p = PROVIDERS().find(x => x.id === $("#acct").value); setSession({ providerId: p.id, name: p.name, business: p.business }); location.hash = "#/dashboard"; };
+  if ($("#sample-go")) {
+    let tr = "seeker";
+    const tBtns = [...document.querySelectorAll("[data-try]")], acct = $("#acct");
+    const firstName = n => n.split(/[ ·]/)[0];
+    const draw = rebuild => {
+      const list = tr === "seeker" ? [] : PROVIDERS().filter(p => p.role === tr);
+      $("#acct-f").hidden = list.length < 2;
+      if (rebuild) acct.innerHTML = list.map(p => `<option value="${esc(p.id)}">${esc(provLabel(p))}</option>`).join("");
+      $("#acct-l").textContent = "Sample " + ROLES.find(r => r[0] === tr)[1].toLowerCase();
+      const p = list.find(x => x.id === acct.value) || list[0];
+      $("#try-what").textContent = tr === "seeker" ? "Opens a profile with saved properties and messages to providers." : "Opens their dashboard: listings, leads, placements and messages.";
+      $("#sample-go").textContent = "Log in as " + (tr === "seeker" ? SAMPLE_SEEKER.name : p.name.replace(/ \(sample\)$/, ""));
+    };
+    const pickT = (b, focus) => { tr = b.dataset.try; tBtns.forEach(x => { const on = x === b; x.setAttribute("aria-checked", String(on)); x.tabIndex = on ? 0 : -1; }); if (focus) b.focus(); draw(true); };
+    tBtns.forEach((b, i) => { b.onclick = () => pickT(b);
+      b.onkeydown = e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); pickT(tBtns[(i + d + tBtns.length) % tBtns.length], true); } }; });
+    acct.onchange = () => draw();
+    draw(true);
+    $("#sample-go").onclick = () => {
+      if (tr === "seeker") {
+        setSession({ ...SAMPLE_SEEKER });
+        if (!getFavs().length) setFavs(DATA.filter(l => !isClosed(l)).slice(1, 4).map(l => l.id));
+        location.hash = "#/account"; return;
+      }
+      const p = PROVIDERS().find(x => x.id === acct.value);
+      setSession({ providerId: p.id, name: p.name, business: p.business, role: p.role }); location.hash = "#/dashboard";
+    };
+  }
   f.onsubmit = async e => {
     e.preventDefault();
     const v = k => String(f.elements[k]?.value || "").trim(), email = v("email").toLowerCase(), pw = f.elements.password.value;
