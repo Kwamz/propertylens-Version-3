@@ -976,24 +976,29 @@ function animateCards() {
   cardsFx = gsap.matchMedia();
   cardsFx.add("(prefers-reduced-motion: no-preference)", () => {
     const cards = gsap.utils.toArray("#app .lcard");
-    const media = c => c.querySelector(".lcard-media"), img = c => c.querySelector(".lcard-media img");
-    /* hidden up front so nothing flashes before its batch fires */
-    gsap.set(cards, { autoAlpha: 0, y: 48 });
-    gsap.set(cards.map(media), { clipPath: "inset(0% 0% 100% 0%)" });
-    gsap.set(cards.map(img), { scale: 1.2 });
+    const img = c => c.querySelector(".lcard-media img");
+    /* Transform and opacity only, so the browser can move cards without repainting them: no clip-path wipe,
+       and one tween for each card's text rather than one per line. Hidden up front so nothing flashes before its batch fires. */
+    gsap.set(cards, { autoAlpha: 0, y: 40 });
+    gsap.set(cards.map(img).filter(Boolean), { scale: 1.12 });
+    gsap.set(cards.flatMap(c => [...c.querySelectorAll(":scope > .lcard-body, :scope > .btn")]), { autoAlpha: 0, y: 10 });
+    /* wait (briefly) for this row's photos, so one doesn't pop in halfway through the lift */
+    const ready = batch => Promise.race([Promise.all(batch.map(img).filter(Boolean).map(i => i.decode ? i.decode().catch(() => {}) : 0)), new Promise(r => setTimeout(r, 250))]);
     ScrollTrigger.batch(cards, {
       start: "top 92%", once: true, interval: .12,
       /* about one row per batch, so a row lifts left to right */
       batchMax: () => Math.max(1, getComputedStyle(cards[0].parentElement).gridTemplateColumns.split(" ").length),
-      onEnter: batch => {
-        const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+      onEnter: batch => ready(batch).then(() => {
+        if (!batch[0].isConnected) return;
+        const imgs = batch.map(img).filter(Boolean), body = batch.flatMap(c => [...c.querySelectorAll(":scope > .lcard-body, :scope > .btn")]);
+        const tl = gsap.timeline({ defaults: { ease: "power3.out", force3D: true } });
         /* the card's hover lift is a CSS transition, which would drag behind GSAP: off until it lands */
-        tl.set(batch, { transition: "none" })
-          .to(batch, { autoAlpha: 1, y: 0, duration: .8, stagger: .1, clearProps: "transform,opacity,visibility,transition" }, 0)
-          .to(batch.map(media), { clipPath: "inset(0% 0% 0% 0%)", duration: .9, ease: "power4.inOut", stagger: .1, clearProps: "clipPath" }, .05)
-          .to(batch.map(img), { scale: 1, duration: 1.4, ease: "power2.out", stagger: .1, clearProps: "transform" }, .05)
-          .from(batch.flatMap(c => [...c.querySelectorAll(".lcard-body > *, .lcard > .btn")]), { autoAlpha: 0, y: 8, duration: .45, stagger: .025, clearProps: "transform,opacity,visibility" }, .3);
-      }
+        tl.set(batch, { transition: "none", willChange: "transform, opacity" })
+          .set(imgs, { willChange: "transform" })
+          .to(batch, { autoAlpha: 1, y: 0, duration: .7, stagger: .08, clearProps: "transform,opacity,visibility,transition,willChange" }, 0)
+          .to(imgs, { scale: 1, duration: 1.1, ease: "power2.out", stagger: .08, clearProps: "transform,willChange" }, 0)
+          .to(body, { autoAlpha: 1, y: 0, duration: .5, stagger: .04, clearProps: "transform,opacity,visibility" }, .2);
+      })
     });
   });
 }
@@ -1049,12 +1054,12 @@ function animateFeatured() {
     });
     /* the card's own hover lift is a CSS transition, which would drag behind GSAP: switched off while it animates */
     const cardsIn = (cards, from, dur = .9) => {
-      const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-      tl.set(cards, { transition: "none" })
-        .from(cards, { autoAlpha: 0, ...from, duration: dur, stagger: .12, clearProps: "transform,opacity,visibility,transition" }, 0)
-        .fromTo(cards.map(c => c.querySelector(".fcard-media")), { clipPath: "inset(0% 0% 100% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: dur * 1.1, ease: "power4.inOut", stagger: .12, clearProps: "clipPath" }, .05)
-        .from(cards.map(c => c.querySelector(".fcard-media > a")), { scale: 1.35, duration: dur * 1.6, ease: "power2.out", stagger: .12, immediateRender: false }, .05)
-        .from(cards.flatMap(c => [...c.querySelectorAll(".fcard-body > *")]), { autoAlpha: 0, y: 10, duration: .5, stagger: .03, clearProps: "transform,opacity,visibility" }, .35);
+      /* transform and opacity only (no clip-path wipe, which repaints the photo every frame), and one tween per card's text */
+      const tl = gsap.timeline({ defaults: { ease: "power3.out", force3D: true } });
+      tl.set(cards, { transition: "none", willChange: "transform, opacity" })
+        .from(cards, { autoAlpha: 0, ...from, duration: dur, stagger: .1, clearProps: "transform,opacity,visibility,transition,willChange" }, 0)
+        .from(cards.map(c => c.querySelector(".fcard-media > a")), { scale: 1.26, duration: dur * 1.4, ease: "power2.out", stagger: .1, immediateRender: false }, 0)
+        .from(cards.map(c => c.querySelector(".fcard-body")).filter(Boolean), { autoAlpha: 0, y: 10, duration: .5, stagger: .06, clearProps: "transform,opacity,visibility" }, .25);
       return tl;
     };
     const head = gsap.timeline({ defaults: { ease: "power3.out" }, scrollTrigger: { trigger: sec, start: "top 78%", toggleActions: "play none none none" } });
@@ -1073,20 +1078,25 @@ function animateFeatured() {
     ctx.add("onPage", d => {
       drifts.forEach(t => { t.scrollTrigger?.kill(); t.kill(); }); drifts = [];
       const fresh = [...grid.querySelectorAll(".fcard")];
-      cardsIn(fresh, { x: 48 * d }, .6); drift(fresh); ScrollTrigger.refresh();
+      /* new photos have only just been inserted: give them a moment to decode so none pops in mid-slide */
+      gsap.set(fresh, { autoAlpha: 0 }); drift(fresh); ScrollTrigger.refresh();
+      const imgs = fresh.map(c => c.querySelector(".fcard-media img")).filter(Boolean);
+      Promise.race([Promise.all(imgs.map(i => i.decode ? i.decode().catch(() => {}) : 0)), new Promise(r => setTimeout(r, 250))])
+        .then(() => { if (fresh[0]?.isConnected) { gsap.set(fresh, { autoAlpha: 1 }); cardsIn(fresh, { x: 48 * d }, .6); } });
     });
     featOnPage = d => ctx.onPage(d);
     return () => { featOnPage = null; };
   });
 }
 let heroFx = null, heroIntroDone = false, heroLastH1 = "", heroPaused = false;
-/* the hero photo is a short reel: the family first, then three listings. Each shot holds for a few seconds while the
+/* the hero photo is a short reel: the family first, then four homes. Each shot holds for a few seconds while the
    camera drifts sideways and pushes in a little, then cuts hard to the next, alternating direction. */
 const HERO_SLIDES = [
   { src: "brand/hero.webp" },
-  { src: "listing-photos/house-2.webp" },
-  { src: "listing-photos/apt-6.webp" },
-  { src: "listing-photos/house-7.webp" },
+  { src: "brand/hero-2.webp" },
+  { src: "brand/hero-3.webp" },
+  { src: "brand/hero-4.webp" },
+  { src: "brand/hero-5.webp" },
 ];
 function animateHero() {
   const card = $(".hero-card"); if (!card || !window.gsap) return;
@@ -1903,7 +1913,7 @@ function renderAuth(kind, q = {}) {
   if (getSession()) { location.replace(getSession().moderator ? "#/moderation" : getSession().providerId ? "#/dashboard" : "#/account"); return; }
   document.title = (login ? "Log in" : "Create an account") + " · PropertyLens";
   const keep = q.next ? { next: q.next } : {};
-  $("#app").innerHTML = `<div class="page wrap auth-page${login ? " auth-two" : " auth-signup"}"><section class="panel auth"><h1 style="font-size:26px">${login ? "Log in" : "Create an account"}</h1>
+  $("#app").innerHTML = `<div class="page wrap auth-page${login ? " auth-two" : " auth-signup"}"><section class="panel auth"><h1 style="font-size:26px">${login ? "Log in" : "Create an account"}</h1>${login ? `<p class="auth-sub">Welcome back. Log in to see your saved properties, messages and listings.</p>` : ""}
   ${login ? "" : `<p class="auth-sub">Save properties as a home seeker, or advertise as an agent, landlord or developer.</p>`}
   ${toDash ? `<p class="note">Log in as a provider to see your placements and when they end. <a href="#/dashboard">Back to the dashboard demo</a></p>` : ""}
   <form id="authf" novalidate>
@@ -1912,21 +1922,21 @@ function renderAuth(kind, q = {}) {
   <label class="field">Full name<input class="input" name="name" autocomplete="name" required maxlength="80"></label>
   <label class="field" id="biz-f" ${toDash ? "" : "hidden"}><span>Business name <span class="note" style="display:inline">(optional)</span></span><input class="input" name="business" autocomplete="organization" maxlength="80"></label>`}
   <label class="field">Email<input class="input" name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" enterkeyhint="next" required></label>
-  <label class="field">Password${login ? `<input class="input" name="password" type="password" autocomplete="current-password" enterkeyhint="go" required>` : `<span class="pw-wrap"><input class="input" name="password" type="password" autocomplete="new-password" minlength="8" enterkeyhint="go" required aria-describedby="pw-hint"><button type="button" class="pw-show" aria-pressed="false">Show</button></span><span class="note" id="pw-hint">At least 8 characters.</span>`}</label>
+  <label class="field">Password${login ? `<span class="pw-wrap"><input class="input" name="password" type="password" autocomplete="current-password" enterkeyhint="go" required><button type="button" class="pw-show" aria-pressed="false" aria-label="Show password">Show</button></span>` : `<span class="pw-wrap"><input class="input" name="password" type="password" autocomplete="new-password" minlength="8" enterkeyhint="go" required aria-describedby="pw-hint"><button type="button" class="pw-show" aria-pressed="false">Show</button></span><span class="note" id="pw-hint">At least 8 characters.</span>`}</label>
   <p class="msg-err" id="auth-err" role="alert" hidden></p>
   <button class="btn cta">${login ? "Log in" : "Create account"}</button></form>
   <p class="note">${login ? `New here? <a href="${hrefFor("/signup", keep)}">Create an account</a>` : `Have an account? <a href="${hrefFor("/login", keep)}">Log in</a>`}</p>
   <p class="note auth-local">Preview: accounts are saved in this browser only, so they won't appear on another device.</p>
   </section>
   ${login ? `<section class="auth-try" aria-labelledby="try-h"><h2 id="try-h">No account? Explore with a sample one</h2>
-    <p class="note">Accounts in this preview live in one browser. Pick a kind of user to test the site as them, with the pilot's sample listings.</p>
-    <div class="auth-opt"><h3 id="try-role-l">Log in as a</h3>
+    <p class="note">Pick a kind of user to test the site as them, with the pilot's sample listings.</p>
+    <div class="auth-opt auth-opt-main"><h3 id="try-role-l">Log in as a</h3>
       <div class="role-grid try-grid" role="radiogroup" aria-labelledby="try-role-l">${ROLES.map(([v, t, d], i) => `<button type="button" role="radio" data-try="${v}" aria-checked="${!i}" tabindex="${i ? -1 : 0}"><span class="role-dot" aria-hidden="true"></span><b>${t}</b><span class="note">${d}</span></button>`).join("")}</div>
       <label class="field" id="acct-f" hidden><span id="acct-l">Sample account</span><select class="input" id="acct"></select></label>
       <p class="note" id="try-what"></p>
       <button type="button" class="btn" id="sample-go"></button></div>
-    <div class="auth-opt"><h3>As a moderator</h3><p class="note">New listings to review, reports and advertiser checks.</p>
-      <button type="button" class="btn ghost" id="sample-mod">Open moderation as a sample moderator</button></div></section>` : ""}
+    <div class="auth-opt auth-opt-mod"><div><h3>As a moderator</h3><p class="note">New listings to review, reports and advertiser checks.</p></div>
+      <button type="button" class="btn ghost" id="sample-mod">Open moderation<span class="visually-hidden"> as a sample moderator</span></button></div></section>` : ""}
   </div>`;
   const f = $("#authf"), err = $("#auth-err");
   const fail = (msg, field) => { err.textContent = msg; err.hidden = false; if (field) { f.elements[field].setAttribute("aria-invalid", "true"); f.elements[field].focus(); } };

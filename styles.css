@@ -2168,3 +2168,34 @@ html, body { overflow-x: clip }
 .auth-try .try-grid button[aria-checked="true"] .role-dot { border-color: var(--brand-navy); box-shadow: inset 0 0 0 4px var(--surface); background: var(--brand-navy) }
 #try-what { margin: 0 0 10px }
 @media (max-width: 380px) { .auth-try .try-grid button { padding: 10px 10px 10px 34px; min-height: 0 } .auth-try .try-grid .role-dot { left: 10px; top: 12px } }
+
+/* ---------- login v2: the form leads; the sample panel is one flat surface ---------- */
+.auth-page.auth-two { max-width: 1040px; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 40px }
+.auth-two .auth { padding: 32px 32px 28px }
+.auth-two .auth .auth-sub { margin: -4px 0 8px }
+.auth-try { gap: 6px; padding: 30px 32px }
+.auth-try > .note { margin: 0 0 14px }
+.auth-try .auth-opt { padding: 0; border: 0; background: none; border-radius: 0 }
+.auth-try .auth-opt-main h3 { font-size: 15px; color: var(--ink-2) }
+.auth-try .try-grid { margin: 2px 0 6px; gap: 10px }
+.auth-try .try-grid button { padding: 14px 14px 14px 40px; background: var(--surface) }
+.auth-try .try-grid button .note { font-size: 13px }
+.auth-try #try-what { margin: 0; font-size: 13.5px }
+.auth-try #sample-go { justify-self: stretch; margin-top: 4px }
+.auth-try .auth-opt-mod { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line) }
+.auth-try .auth-opt-mod h3 { font-size: 15px }
+.auth-try .auth-opt-mod .note { margin: 2px 0 0 }
+.auth-try .auth-opt-mod .btn { justify-self: end; background: var(--surface) }
+@media (max-width: 860px) {
+  .auth-page.auth-two { grid-template-columns: minmax(0, 1fr); gap: 20px }
+  .auth-two .auth { padding: 24px 20px 22px }
+  .auth-try { padding: 24px 20px }
+}
+@media (max-width: 420px) {
+  .auth-try .auth-opt-mod { grid-template-columns: minmax(0, 1fr) }
+  .auth-try .auth-opt-mod .btn { justify-self: stretch }
+  .auth-try .try-grid button { padding: 12px 10px 12px 34px }
+  .auth-try .try-grid .role-dot { left: 10px; top: 14px }
+}
+/* featured photos drift with the scroll, so they stay on their own layer */
+@media (prefers-reduced-motion: no-preference) { .fcard-media > a { will-change: transform } }
