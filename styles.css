@@ -2084,3 +2084,70 @@ html.has-tray body { padding-bottom: calc(var(--tray-h, 84px) + 16px) }
 }
 .mc-msg.me p { background: #2f4257; color: #fff }
 .mc-conv { display: flex; flex-direction: column } .mc-msgs { flex: 1 1 auto } .mc-compose { margin-top: auto }
+
+/* ---------- messages v2: whose turn, grouped bubbles, filters ---------- */
+.mc-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 20px; flex-wrap: wrap; margin-bottom: 20px }
+.mc-top .mc-title { margin: 0 }
+.mc-sum { margin: 0; color: var(--ink-2); font-size: 15px }
+.mc-sum b { color: var(--ink) }
+.mc-filter { display: flex; gap: 6px; padding: 10px 10px 4px; position: sticky; top: 0; background: var(--band); z-index: 1 }
+.mc-filter button { min-height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid var(--line-2); background: var(--surface); font: inherit; font-size: 13.5px; font-weight: 600; color: var(--ink-2); cursor: pointer }
+.mc-filter button span { color: var(--ink-3); font-weight: 700 }
+.mc-filter button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--surface) }
+.mc-filter button[aria-pressed="true"] span { color: inherit; opacity: .75 }
+.mc-filter button:focus-visible { outline: 2px solid var(--brand-navy); outline-offset: 2px }
+.mc-none { padding: 24px 16px; color: var(--ink-3); font-size: 14px; text-align: center }
+.mc-turn { font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; margin-top: 2px }
+.mc-turn::before { content: ""; width: 7px; height: 7px; border-radius: 50% }
+.mc-turn.act { color: var(--good) } .mc-turn.act::before { background: var(--good) }
+.mc-turn.wait { color: var(--ink-3) } .mc-turn.wait::before { background: none; border: 1.5px solid var(--ink-3); width: 5px; height: 5px }
+.mc-item { align-items: start } .mc-item img { margin-top: 2px } .mc-dot { margin-top: 2px }
+.mc-who a { color: inherit; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 2px }
+.mc-who a:hover { color: var(--ink) }
+.mc-msgs { gap: 2px }
+.mc-msg.run-start { margin-top: 10px }
+.mc-day + .mc-msg.run-start { margin-top: 2px }
+.mc-msg.them p { border-radius: 6px 18px 18px 6px }
+.mc-msg.them.run-start p { border-top-left-radius: 18px }
+.mc-msg.them.run-end p { border-bottom-left-radius: 18px }
+.mc-msg.them.run-start.run-end p { border-radius: 18px 18px 18px 6px }
+.mc-msg.me p { border-radius: 18px 6px 6px 18px }
+.mc-msg.me.run-start p { border-top-right-radius: 18px }
+.mc-msg.me.run-end p { border-bottom-right-radius: 18px }
+.mc-msg.me.run-start.run-end p { border-radius: 18px 18px 6px 18px }
+.mc-msg time { margin-top: 3px }
+.mc-compose .btn:disabled { opacity: .45; cursor: default }
+.mc-day span { padding: 3px 10px; border-radius: 10px; background: var(--sunk) }
+@media (max-width: 860px) { .mc-page.has-open .mc-top { display: none } }
+@media (max-width: 560px) {
+  .bar-right { gap: 2px }
+  .bar-saved { width: 38px; height: 40px }
+  .bar-right .icon-btn { width: 38px; height: 40px }
+}
+/* entrance animations start cards a little off to the side; never let that make the page scroll sideways */
+html, body { overflow-x: clip }
+/* the narrowest phones: Saved lives in the menu, so the header keeps logo, messages, theme, account and menu */
+@media (max-width: 359px) { #barsaved { display: none } .bar-right .icon-btn, .bar-saved { width: 34px } }
+
+/* ---------- header: display currency switcher ---------- */
+.bar-cur { position: relative }
+.bar-cur-btn { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; font-variant-numeric: tabular-nums }
+.bar-cur-btn:hover, .bar-cur-btn[aria-expanded="true"] { background: color-mix(in srgb, currentColor 10%, transparent) }
+.bar-cur-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 1px }
+.bar-cur-chev { transition: transform .18s ease }
+.bar-cur-btn[aria-expanded="true"] .bar-cur-chev { transform: rotate(180deg) }
+.cur-menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 60; width: 240px; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); box-shadow: 0 12px 32px rgba(15, 28, 40, .16) }
+.cur-menu [data-cur] { display: flex; align-items: baseline; gap: 10px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer }
+.cur-menu [data-cur] b { min-width: 34px; font-variant-numeric: tabular-nums }
+.cur-menu [data-cur] span { color: var(--muted) }
+.cur-menu [data-cur]:hover, .cur-menu [data-cur]:focus-visible { background: var(--sunk); outline: none }
+.cur-menu [aria-checked="true"] { background: var(--sunk) }
+.cur-menu [aria-checked="true"]::after { content: ""; width: 14px; height: 8px; margin-left: auto; align-self: center; border: solid var(--good); border-width: 0 0 2px 2px; transform: translateY(-2px) rotate(-45deg) }
+.cur-menu p { margin: 6px 12px 6px; font-size: 13px; line-height: 1.4; color: var(--muted) }
+.mnav-cur { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0 }
+.mnav-cur .mnav-h { margin: 0 }
+.mnav-cur .seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--sunk) }
+.mnav-cur .seg button { min-width: 64px; min-height: 40px; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer }
+.mnav-cur .seg [aria-pressed="true"] { background: var(--bg); box-shadow: 0 1px 3px rgba(15, 28, 40, .18) }
+@media (max-width: 760px) { .bar-cur { display: none } }
+.bar.over .bar-saved, .bar.over .bar-cur-btn { color: #fff }

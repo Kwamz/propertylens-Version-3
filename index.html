@@ -22,6 +22,12 @@ if (location.protocol === "file:" || /^(localhost|127\.0\.0\.1)$/.test(location.
   <a href="#/" class="brand" aria-label="PropertyLens home" id="brand"></a>
   <nav class="nav" aria-label="Main" id="nav"></nav>
   <div class="bar-right">
+    <div class="bar-cur" id="barcurwrap"><button type="button" class="bar-cur-btn" id="barcur" title="Display currency" aria-haspopup="menu" aria-expanded="false" aria-controls="curmenu"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span class="visually-hidden">Display currency: </span><span id="barcurv">GHS</span><svg class="bar-cur-chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      <div class="cur-menu" id="curmenu" role="menu" aria-label="Display currency" hidden>
+        <button type="button" role="menuitemradio" data-cur="GHS" aria-checked="true"><b>GHS</b><span>Ghana cedi</span></button>
+        <button type="button" role="menuitemradio" data-cur="USD" aria-checked="false"><b>US$</b><span>US dollar</span></button>
+        <p>Converted at 12 GHS to US$1. Each listing also shows the price it was listed at.</p></div></div>
+    <script>try { if (localStorage.getItem("currency") === "USD") document.getElementById("barcurv").textContent = "USD"; } catch (e) {}</script>
     <a href="#/messages" class="bar-saved bar-msg" id="barmsg" aria-label="Messages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg><span class="bar-saved-n" id="barmsgn" hidden></span></a>
     <a href="#/saved" class="bar-saved" id="barsaved" aria-label="Saved properties"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-8-4.9-8-11A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5c0 6.1-8 11-8 11z"/></svg><span class="bar-saved-n" id="barsavedn" hidden></span></a>
     <script>try { var fn = JSON.parse(localStorage.getItem("favs") || "[]").length, fe = document.getElementById("barsavedn"); if (fn) { fe.textContent = fn; fe.hidden = false; document.getElementById("barsaved").setAttribute("aria-label", "Saved properties: " + fn); } } catch (e) {}</script>
@@ -296,11 +302,17 @@ const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const n0 = v => Math.round(v).toLocaleString("en-US");
 const money = (a,c) => c === "USD" ? `US$${n0(a)}` : `GHS ${n0(a)}`;
+/* Display currency for listing prices, chosen in the header. Listings keep the currency they were listed in;
+   others are converted at FX and marked with ≈. Fees and the price filters stay in cedis. */
+const getCur = () => { try { return localStorage.getItem("currency") === "USD" ? "USD" : "GHS"; } catch { return "GHS"; } };
+const convAmt = (a, from) => { const to = getCur(); return from === to ? a : to === "GHS" ? a * FX : a / FX; };
+const roughly = v => { if (v < 1000) return Math.round(v); const k = 10 ** (Math.floor(Math.log10(v)) - 2); return Math.round(v / k) * k; };
+const lmoney = (a, from) => from === getCur() ? money(a, from) : "≈ " + money(roughly(convAmt(a, from)), getCur());
 const PER = { month:"/month", year:"/year", night:"/night" };
 /* amount and period separately, so the period can drop to its own line without ever splitting the number */
-const priceParts = l => l.price == null ? ["Price on request", ""] : [money(l.price, l.currency), l.category !== "sale" && l.rentPeriod ? PER[l.rentPeriod] || "" : ""];
+const priceParts = l => l.price == null ? ["Price on request", ""] : [lmoney(l.price, l.currency), l.category !== "sale" && l.rentPeriod ? PER[l.rentPeriod] || "" : ""];
 const count = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
-const priceLabel = l => l.price == null ? "Price on request" : money(l.price,l.currency) + (l.category !== "sale" && l.rentPeriod ? PER[l.rentPeriod] || "" : "");
+const priceLabel = l => l.price == null ? "Price on request" : lmoney(l.price,l.currency) + (l.category !== "sale" && l.rentPeriod ? PER[l.rentPeriod] || "" : "");
 const facts = l => {
   const size = l.sizeSqm ? `${l.sizeSqm.toLocaleString()} m²` : null;
   if (l.propertyType === "Land") return [l.plotSize || "Land", size].filter(Boolean).join(" • ");
@@ -381,6 +393,7 @@ function renderNav(r) {
     <a href="#/dashboard"${cur(r.path === "/dashboard")}>Dashboard</a>${getSession()?.moderator ? `<a href="#/moderation"${cur(r.path === "/moderation")}>Moderation</a>` : ""}
     <a href="#/messages"${cur(r.path.startsWith("/messages"))}>Messages<span class="mnav-msg-n"></span></a>
     <a href="#/saved"${cur(r.path === "/saved")}>Saved properties<span class="mnav-saved-n">${getFavs().length ? ` (${getFavs().length})` : ""}</span></a>
+    <div class="mnav-cur" role="group" aria-label="Display currency"><span class="mnav-h">Currency</span><div class="seg">${["GHS", "USD"].map(c => `<button type="button" data-cur="${c}" aria-pressed="${getCur() === c}">${c === "USD" ? "US$" : "GHS"}</button>`).join("")}</div></div>
     <div class="mnav-acts"><a href="#/login" class="btn ghost">Log in</a><a href="#/signup" class="btn cta">Sign up</a></div></div>`;
   const me = getSession();
   $("#bar-auth").innerHTML = barAuthHTML(me);
@@ -442,6 +455,37 @@ function setMenu(open, focusBack) {
 $("#menubtn").onclick = () => setMenu($("#menubtn").getAttribute("aria-expanded") !== "true");
 $("#mnav").addEventListener("click", e => { if (e.target.closest("a")) setMenu(false); });
 addEventListener("keydown", e => { if (e.key === "Escape" && !$("#mnav").hidden) setMenu(false, true); });
+/* Display currency: header menu (desktop) and the phone menu share one setting. */
+function syncCur() {
+  const c = getCur();
+  $("#barcurv").textContent = c;
+  document.querySelectorAll("#curmenu [data-cur]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.cur === c)));
+  document.querySelectorAll(".mnav-cur [data-cur]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.cur === c)));
+}
+function setCur(c) {
+  if (c === getCur()) return;
+  try { localStorage.setItem("currency", c); } catch {}
+  syncCur();
+  const y = scrollY; render(); scrollTo(0, y);
+}
+const curBtn = $("#barcur"), curMenu = $("#curmenu");
+function curOpen(open, focusBtn) {
+  curMenu.hidden = !open; curBtn.setAttribute("aria-expanded", String(open));
+  if (open) (curMenu.querySelector('[aria-checked="true"]') || curMenu.querySelector("[data-cur]")).focus();
+  else if (focusBtn) curBtn.focus();
+}
+curBtn.onclick = () => curOpen(curMenu.hidden);
+curMenu.addEventListener("click", e => { const b = e.target.closest("[data-cur]"); if (!b) return; curOpen(false, true); setCur(b.dataset.cur); });
+curMenu.addEventListener("keydown", e => {
+  const items = [...curMenu.querySelectorAll("[data-cur]")], i = items.indexOf(document.activeElement);
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus(); }
+  else if (e.key === "Home" || e.key === "End") { e.preventDefault(); items[e.key === "Home" ? 0 : items.length - 1].focus(); }
+  else if (e.key === "Escape") { e.preventDefault(); curOpen(false, true); }
+  else if (e.key === "Tab") curOpen(false);
+});
+document.addEventListener("click", e => { if (!curMenu.hidden && !e.target.closest("#barcurwrap")) curOpen(false); });
+$("#mnav").addEventListener("click", e => { const b = e.target.closest(".mnav-cur [data-cur]"); if (b) setCur(b.dataset.cur); });
+syncCur();
 matchMedia("(min-width: 861px)").addEventListener?.("change", e => { if (e.matches) setMenu(false); });
 
 /* ---------- search ---------- */
@@ -523,7 +567,7 @@ function cardHTML(l) {
     <div class="lcard-body">
       <div class="lcard-top"><div class="lcard-head">
         <a href="${href}" class="lcard-title" title="${esc(l.title)}">${esc(l.title)}</a></div>
-        <div class="lcard-price num">${l.price == null ? "Price on request" : `${esc(money(l.price, l.currency))}${l.category !== "sale" && PER[l.rentPeriod] ? `<span class="lcard-per">${esc(PER[l.rentPeriod])}</span>` : ""}`}${l.availability !== "available" ? `<span class="visually-hidden">, ${statusLabel(l).toLowerCase()}</span>` : ""}</div></div>
+        <div class="lcard-price num">${l.price == null ? "Price on request" : `${esc(lmoney(l.price, l.currency))}${l.category !== "sale" && PER[l.rentPeriod] ? `<span class="lcard-per">${esc(PER[l.rentPeriod])}</span>` : ""}`}${l.availability !== "available" ? `<span class="visually-hidden">, ${statusLabel(l).toLowerCase()}</span>` : ""}</div></div>
       <div class="lcard-loc">${SVG.pin}<span title="${esc(l.locality)}, ${esc(l.city)}">${esc(l.locality)}, ${esc(l.city)}</span></div>
       <ul class="lcard-specs num" aria-label="Key facts">${specs(l).map(([ic, t]) => `<li>${ic}<span>${Array.isArray(t) ? `${t[0]} <i class="sp-l">${t[1]}${t[0] === 1 ? "" : "s"}</i><i class="sp-s">${t[2]}${t[0] === 1 ? "" : "s"}</i>` : esc(t)}</span></li>`).join("")}</ul>
       ${nearTxt ? `<div class="lcard-near num">${esc(nearTxt)}</div>` : ""}
@@ -1374,9 +1418,9 @@ function drawMap(items, { box, spot, onArea } = {}) {
 let pinIndex = new Map();
 function pinPrice(l) {
   if (l.price == null) return "On request";
-  const a = l.price, n = a >= 1e6 ? +(a / 1e6).toFixed(a >= 1e7 ? 0 : 2) + "m" : a >= 1e4 ? Math.round(a / 1e3) + "k" : a >= 1e3 ? +(a / 1e3).toFixed(1) + "k" : String(a);
+  const a = convAmt(l.price, l.currency), n = a >= 1e6 ? +(a / 1e6).toFixed(a >= 1e7 ? 0 : 2) + "m" : a >= 1e4 ? Math.round(a / 1e3) + "k" : a >= 1e3 ? +(a / 1e3).toFixed(1) + "k" : String(a);
   const per = l.category !== "sale" && l.rentPeriod ? { month: "/mo", year: "/yr", night: "/night" }[l.rentPeriod] || "" : "";
-  return (l.currency === "USD" ? "US$" : "GHS ") + n + per;
+  return (getCur() === "USD" ? "US$" : "GHS ") + n + per;
 }
 /* A card you point at or tab into lights up its pin (or the count it sits in). */
 function linkCardsToPins() {
@@ -1432,16 +1476,16 @@ function renderListing(id) {
         <div class="actions"><span class="chip">${CAT[l.category]}</span><span class="chip">${l.propertyType}</span><span class="chip ${tone}">${avail}</span>${(bo => bo ? `<span class="chip featured" title="The provider paid for this placement">Sponsored · ${bo.name} until ${shortDate(bo.ends)}</span>` : "")(boostOf(l))}</div>
         <h1 class="ltitle">${esc(l.title)}</h1>
         <div class="note">${esc(l.locality)}, ${esc(l.city)}, ${esc(l.region)}${l.digital ? ` · Digital address <span class="mono">${esc(l.digital)}</span>` : ""}</div>
-        <div class="actions lprice-row" style="align-items:baseline"><span class="price lprice num">${esc(priceLabel(l))}</span>${favBtn(l, "btn ghost small fav-inline")}${l.currency === "USD" ? `<span class="note num">≈ ${money(l.price * FX, "GHS")} at ${FX} GHS/USD</span>` : ""}</div>
+        <div class="actions lprice-row" style="align-items:baseline"><span class="price lprice num">${esc(priceLabel(l))}</span>${favBtn(l, "btn ghost small fav-inline")}${l.price != null && l.currency !== getCur() ? `<span class="note num">Listed at ${money(l.price, l.currency)}${l.category !== "sale" && PER[l.rentPeriod] || ""} · converted at ${FX} GHS to US$1</span>` : ""}</div>
         <div class="actions note"><span class="mono">${ref(l.id)}</span><span class="chip ${fresh[1]}">${fresh[0]}</span><a href="#verification" class="chip ${lvlTone} vchip" id="tover">${lvl}${v.last !== null ? ` · last checked ${shortDate(daysAgo(v.last))}` : ""}</a><span>${l.views.toLocaleString()} views</span></div>
       </div>
       <div class="panel kv num">${l.propertyType === "Land"
         ? `<div><span class="label">Plot size</span><b>${esc(l.plotSize || "Not stated")}</b></div><div><span class="label">Area</span><b>${l.sizeSqm ? l.sizeSqm.toLocaleString() + " m²" : "Not stated"}</b></div>`
         : `<div><span class="label">Bedrooms</span><b>${l.beds || "–"}</b></div><div><span class="label">Bathrooms</span><b>${l.baths || "–"}</b></div><div><span class="label">Size</span><b>${l.sizeSqm ? l.sizeSqm.toLocaleString() + " m²" : "Not stated"}</b></div><div><span class="label">Furnishing</span><b>${l.furnishing ? FURN[l.furnishing] : "Not stated"}</b></div>`}</div>
       ${l.category !== "sale" ? `<section class="panel" id="cost"><h2>What you'll pay</h2><table class="num"><tbody>
-        <tr><td>${short ? "Nightly rate" : "Rent per " + l.rentPeriod}</td><td class="r"><b>${money(l.price, l.currency)}</b></td></tr>
+        <tr><td>${short ? "Nightly rate" : "Rent per " + l.rentPeriod}</td><td class="r"><b>${lmoney(l.price, l.currency)}</b></td></tr>
         ${l.category === "rent" ? `<tr><td>Advance required</td><td class="r">${l.advanceMonths ? l.advanceMonths + " months" : "Not stated, ask the provider"}</td></tr>` : ""}
-        ${upfront !== null ? `<tr><td>Rent due upfront</td><td class="r"><b>${money(upfront, l.currency)}</b></td></tr>` : ""}
+        ${upfront !== null ? `<tr><td>Rent due upfront</td><td class="r"><b>${lmoney(upfront, l.currency)}</b></td></tr>` : ""}
         <tr><td>Recurring charges</td><td class="r">${esc(l.charges || "None disclosed")}</td></tr></tbody></table>
         <p class="note">Agent fees, utilities and deposits may be extra. Confirm the full amount in writing, and never pay before you or someone you trust has viewed the property.</p></section>` : ""}
       <section class="panel" id="about"><h2>About this property</h2><p style="margin:0;max-width:68ch">${esc(l.desc)}</p>${l.amenities.length ? `<div class="amenities">${l.amenities.map(a => `<span class="chip">${esc(a)}</span>`).join("")}</div>` : ""}</section>
@@ -1498,7 +1542,7 @@ function renderListing(id) {
     const calc = () => {
       const loan = l.price * (1 - +$("#down").value / 100), N = +$("#yrs").value * 12, r = +$("#rate").value / 100 / 12;
       const pay = N > 0 ? (r ? loan * r / (1 - Math.pow(1 + r, -N)) : loan / N) : 0;
-      $("#pay").textContent = money(pay, l.currency) + "/month";
+      $("#pay").textContent = lmoney(pay, l.currency) + "/month";
     };
     mc.oninput = calc; calc();
   }
@@ -1665,6 +1709,9 @@ function wireMsgForm(l) {
     $("#inquire a.btn")?.focus(); msgBadge();
   };
 }
+let mcFilter = "all";
+const yourTurn = t => t.msgs.at(-1).from !== sideIn(t); /* the other side spoke last */
+const contactLink = c => /@/.test(c) ? `<a href="mailto:${esc(c)}">${esc(c)}</a>` : /^[+\d][\d\s()-]{6,}$/.test(c) ? `<a href="tel:${esc(c.replace(/[^\d+]/g, ""))}">${esc(c)}</a>` : esc(c);
 function renderMessages(openId) {
   document.title = "Messages · PropertyLens";
   const list = myThreads(), wide = matchMedia("(min-width: 861px)").matches;
@@ -1678,24 +1725,27 @@ function renderMessages(openId) {
       <img src="${l?.photos[0] || PLACEHOLDER}" alt="" onerror="this.onerror=null;this.src='icon.svg'">
       <span class="mc-item-txt"><span class="mc-item-top"><b>${esc(who(x))}</b><time class="num">${msgTime(last.at)}</time></span>
         <span class="mc-item-l">${esc(l?.title || "Listing removed")}${x.sample ? ' <span class="chip mc-sample">Sample</span>' : ""}</span>
-        <span class="mc-item-last">${mineLast ? "You: " : ""}${esc(last.text)}</span></span>
+        <span class="mc-item-last">${mineLast ? "You: " : ""}${esc(last.text)}</span>
+        <span class="mc-turn ${mineLast ? "wait" : "act"}">${mineLast ? "Waiting for their reply" : sideIn(x) === "provider" ? "Needs your reply" : "They replied"}</span></span>
       ${u ? `<span class="mc-dot num" aria-label="${u} unread">${u}</span>` : ""}</a></li>`; };
   const thread = x => { const l = L(x), me = sideIn(x); let day = "";
     return `<div class="mc-conv-head">${wide ? "" : `<a href="#/messages" class="mc-back" aria-label="All conversations">‹</a>`}
         ${avatarHTML(me === "provider" ? x.seekerKey : x.providerId, who(x), "av-sm")}
-        <div class="mc-who"><h2 id="mc-h" tabindex="-1">${esc(who(x))}</h2><span>${me === "provider" ? `Enquiry${x.contact ? ` · ${esc(x.contact)}` : ""}` : esc(L(x)?.provider.business || "Provider")}</span></div></div>
+        <div class="mc-who"><h2 id="mc-h" tabindex="-1">${esc(who(x))}</h2><span>${me === "provider" ? `Enquiry${x.contact ? ` · ${contactLink(x.contact)}` : ""}` : esc(L(x)?.provider.business || "Provider")}</span></div></div>
       ${l ? `<a href="#/listings/${l.id}" class="mc-listing"><img src="${l.photos[0] || PLACEHOLDER}" alt=""><span><b>${esc(l.title)}</b><span class="num">${esc(priceLabel(l))} · ${esc(l.locality)}</span></span>${isClosed(l) ? `<span class="chip closed">${statusLabel(l)}</span>` : ""}</a>` : ""}
       ${x.sample ? `<p class="mc-note">Sample conversation for the preview. Replies you send are saved in this browser.</p>` : ""}
-      <ol class="mc-msgs" id="mc-msgs" aria-label="Messages">${x.msgs.map(m => { const d = new Date(m.at).toDateString(), sep = d !== day ? (day = d, `<li class="mc-day"><span>${new Date(m.at).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}</span></li>`) : "";
-        return sep + `<li class="mc-msg ${m.from === me ? "me" : "them"}"><span class="visually-hidden">${m.from === me ? "You" : esc(who(x))}: </span><p>${esc(m.text).replace(/\n/g, "<br>")}</p><time class="num">${new Date(m.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</time></li>`; }).join("")}</ol>
+      <ol class="mc-msgs" id="mc-msgs" aria-label="Messages">${x.msgs.map((m, i, a) => { const d = new Date(m.at).toDateString(), sep = d !== day ? (day = d, `<li class="mc-day"><span>${new Date(m.at).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}</span></li>`) : "";
+        const nx = a[i + 1], pv = a[i - 1], endRun = !nx || nx.from !== m.from || nx.at - m.at > 3e5 || new Date(nx.at).toDateString() !== d, startRun = !pv || pv.from !== m.from || m.at - pv.at > 3e5 || !!sep;
+        return sep + `<li class="mc-msg ${m.from === me ? "me" : "them"}${startRun ? " run-start" : ""}${endRun ? " run-end" : ""}"><span class="visually-hidden">${m.from === me ? "You" : esc(who(x))}, ${new Date(m.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}: </span><p>${esc(m.text).replace(/\n/g, "<br>")}</p>${endRun ? `<time class="num" aria-hidden="true">${new Date(m.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</time>` : ""}</li>`; }).join("")}</ol>
       <form class="mc-compose" id="mc-f"><label class="visually-hidden" for="mc-text">Reply to ${esc(who(x))}</label>
-        <textarea id="mc-text" class="input" rows="1" maxlength="2000" placeholder="Write a message" enterkeyhint="send"></textarea>
-        <button class="btn cta" id="mc-send">Send</button></form>
+        <textarea id="mc-text" class="input" rows="1" maxlength="2000" placeholder="Reply to ${esc(who(x).split(" ")[0])}" enterkeyhint="send"></textarea>
+        <button class="btn cta" id="mc-send" disabled>Send</button></form>
       <p class="mc-safe">Keep conversations on PropertyLens, and never pay before you've seen the property. Something wrong? Use “Report this listing” on its page.</p>`; };
   $("#app").innerHTML = `<div class="page wrap mc-page${t ? " has-open" : ""}">
-    <h1 class="mc-title">Messages</h1>
+    <div class="mc-top"><h1 class="mc-title">Messages</h1>${list.length ? `<p class="mc-sum">${(n => n ? `<b>${n} unread</b> · ` : "")(list.reduce((a, x) => a + unreadIn(x), 0))}${list.length} conversation${list.length === 1 ? "" : "s"}${(n => n ? ` · ${n} waiting on you` : "")(list.filter(yourTurn).length)}</p>` : ""}</div>
     ${list.length ? `<div class="mc">
-      <nav class="mc-list" aria-label="Conversations"><ul>${list.map(item).join("")}</ul></nav>
+      <nav class="mc-list" aria-label="Conversations">${list.length > 2 ? `<div class="mc-filter" role="group" aria-label="Show">${[["all", "All"], ["turn", "Your turn"], ["unread", "Unread"]].map(([v, t]) => `<button type="button" data-mcf="${v}" aria-pressed="${mcFilter === v}">${t}${(n => v === "all" || !n ? "" : ` <span class="num">${n}</span>`)(v === "turn" ? list.filter(yourTurn).length : v === "unread" ? list.filter(x => unreadIn(x)).length : 0)}</button>`).join("")}</div>` : ""}
+        <ul>${(shown => shown.length ? shown.map(item).join("") : `<li class="mc-none">${mcFilter === "turn" ? "You're up to date. Nothing is waiting on you." : "No unread messages."}</li>`)(list.length > 2 ? list.filter(x => mcFilter === "turn" ? yourTurn(x) || x.id === t?.id : mcFilter === "unread" ? unreadIn(x) || x.id === t?.id : true) : list)}</ul></nav>
       <section class="mc-conv" aria-labelledby="mc-h">${t ? thread(t) : `<div class="mc-pick"><p>Choose a conversation.</p></div>`}</section></div>`
     : `<div class="saved-empty mc-empty"><span class="saved-empty-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg></span><h2>No messages yet</h2>
         <p>${getSession()?.providerId ? "Enquiries about your listings will appear here." : "Message a provider from any listing page, and the conversation will continue here."}</p>
@@ -1703,9 +1753,10 @@ function renderMessages(openId) {
     <p class="note mc-local">Messages in this preview are kept in this browser only. To see both sides, send a message, then log in as that listing's provider to reply.</p></div>`;
   msgBadge();
   const box = $("#mc-msgs"); if (box) box.scrollTop = box.scrollHeight;
+  document.querySelectorAll("[data-mcf]").forEach(b => b.onclick = () => { mcFilter = b.dataset.mcf; renderMessages(t && wide ? t.id : ""); $(`[data-mcf="${mcFilter}"]`)?.focus(); });
   const f = $("#mc-f"); if (!f) return;
   const ta = $("#mc-text"), grow = () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 160) + "px"; };
-  ta.oninput = grow;
+  const send = $("#mc-send"); ta.oninput = () => { grow(); send.disabled = !ta.value.trim(); };
   ta.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); f.requestSubmit(); } };
   f.onsubmit = e => {
     e.preventDefault(); const text = ta.value.trim(); if (!text) { ta.focus(); return; }
@@ -1773,10 +1824,10 @@ function renderCompare(r) {
   const priceBest = cats.size === 1 ? best(items.map(l => l.priceGhs), Math.min) : null;
   const sizeBest = best(items.map(l => l.sizeSqm), Math.max), bedBest = best(items.map(l => l.beds), Math.max), bathBest = best(items.map(l => l.baths), Math.max);
   const tag = (on, t) => on ? ` <span class="chip good cmp-best">${t}</span>` : "";
-  const upfront = l => l.category === "rent" && l.advanceMonths ? `${money(l.rentPeriod === "year" ? l.price * l.advanceMonths / 12 : l.price * l.advanceMonths, l.currency)}<span class="note"> (${l.advanceMonths} months)</span>` : l.category === "rent" ? '<span class="note">Not stated</span>' : '<span class="note">–</span>';
+  const upfront = l => l.category === "rent" && l.advanceMonths ? `${lmoney(l.rentPeriod === "year" ? l.price * l.advanceMonths / 12 : l.price * l.advanceMonths, l.currency)}<span class="note"> (${l.advanceMonths} months)</span>` : l.category === "rent" ? '<span class="note">Not stated</span>' : '<span class="note">–</span>';
   const ROWS = [
     "Price and costs",
-    ["Price", l => `<b class="num">${esc(priceLabel(l))}</b>${tag(l.priceGhs === priceBest, "Lowest")}${l.currency === "USD" ? `<div class="note num">≈ ${money(l.price * FX, "GHS")}</div>` : ""}`],
+    ["Price", l => `<b class="num">${esc(priceLabel(l))}</b>${tag(l.priceGhs === priceBest, "Lowest")}${l.price != null && l.currency !== getCur() ? `<div class="note num">Listed at ${money(l.price, l.currency)}</div>` : ""}`],
     ["Rent due upfront", upfront],
     ["Recurring charges", l => l.category === "sale" ? '<span class="note">–</span>' : esc(l.charges || "None disclosed")],
     "The property",
@@ -2036,7 +2087,7 @@ function renderListingForm(r, editId) {
           <span class="field lf-per" data-when="short_stay"><span>Per</span><b>Night</b></span></div>
         <div class="grid2" data-when="rent"><label class="field">Advance required (months)<input class="input num" name="advanceMonths" type="number" min="0" max="36" step="1" value="${v.advanceMonths ?? ""}" placeholder="e.g. 12"></label>
           <label class="field">Recurring charges<input class="input" name="charges" maxlength="140" value="${esc(v.charges || "")}" placeholder="e.g. Service charge GHS 500/month"></label></div>
-        <p class="note">Prices in US$ are also shown in cedis at ${FX} GHS to the dollar.</p>
+        <p class="note">Visitors can view prices in cedis or US dollars; we convert at ${FX} GHS to the dollar and show your listed price alongside.</p>
       </section>
       <section class="panel"><h2>Location</h2>
         <div class="lf-row"><label class="field">Region *<select class="input" name="region">${REGIONS.map(x => opt(x, x, v.region)).join("")}</select></label>
