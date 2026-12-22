@@ -22,6 +22,7 @@ if (location.protocol === "file:" || /^(localhost|127\.0\.0\.1)$/.test(location.
   <a href="#/" class="brand" aria-label="PropertyLens home" id="brand"></a>
   <nav class="nav" aria-label="Main" id="nav"></nav>
   <div class="bar-right">
+    <a href="#/messages" class="bar-saved bar-msg" id="barmsg" aria-label="Messages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg><span class="bar-saved-n" id="barmsgn" hidden></span></a>
     <a href="#/saved" class="bar-saved" id="barsaved" aria-label="Saved properties"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-8-4.9-8-11A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5c0 6.1-8 11-8 11z"/></svg><span class="bar-saved-n" id="barsavedn" hidden></span></a>
     <script>try { var fn = JSON.parse(localStorage.getItem("favs") || "[]").length, fe = document.getElementById("barsavedn"); if (fn) { fe.textContent = fn; fe.hidden = false; document.getElementById("barsaved").setAttribute("aria-label", "Saved properties: " + fn); } } catch (e) {}</script>
     <button class="icon-btn" id="theme" type="button" style="border:0;background:none;cursor:pointer"></button>
@@ -36,7 +37,7 @@ if (location.protocol === "file:" || /^(localhost|127\.0\.0\.1)$/.test(location.
       var role = me.business && me.business !== me.name ? me.business : me.moderator ? "Moderator" : me.providerId ? "Provider" : "Your account";
       return '<div class="acct"><button type="button" class="bar-me" id="acctbtn" aria-expanded="false" aria-controls="acctmenu" aria-label="Account: ' + e(me.name) + '"><span class="av bar-av" aria-hidden="true">' + av + '</span><span class="bar-login bar-me-name" aria-hidden="true">' + e(me.name) + '</span><svg class="bar-me-chev" viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>'
         + '<div class="acct-menu" id="acctmenu" hidden><div class="acct-who"><b>' + e(me.name) + '</b><span>' + e(role) + '</span></div>'
-        + '<a href="#/account">Your profile</a><a href="#/dashboard">Dashboard</a>' + (me.moderator ? '<a href="#/moderation">Moderation</a>' : '') + '<a href="#/logout" class="acct-out">Log out</a></div></div>';
+        + '<a href="#/account">Your profile</a><a href="#/messages">Messages</a><a href="#/dashboard">Dashboard</a>' + (me.moderator ? '<a href="#/moderation">Moderation</a>' : '') + '<a href="#/logout" class="acct-out">Log out</a></div></div>';
     }
     try { document.getElementById("bar-auth").innerHTML = barAuthHTML(JSON.parse(localStorage.getItem("session") || "null")); } catch (e) {}
     </script>
@@ -368,6 +369,8 @@ function renderNav(r) {
     <a href="#/list"${cur(r.path === "/list")}>List Your Property</a>
     <a href="#/dashboard"${cur(r.path === "/dashboard")}>Dashboard</a>${getSession()?.moderator ? `<a href="#/moderation"${cur(r.path === "/moderation")}>Moderation</a>` : ""}`;
   const bs = $("#barsaved"); if (bs) r.path === "/saved" ? bs.setAttribute("aria-current", "page") : bs.removeAttribute("aria-current");
+  const bm = $("#barmsg"); if (bm) r.path.startsWith("/messages") ? bm.setAttribute("aria-current", "page") : bm.removeAttribute("aria-current");
+  msgBadge();
   const curT = t => on && !cat && (r.q.type || "") === t ? ' aria-current="page"' : "";
   $("#mnav").innerHTML = `<div class="mnav-in wrap">
     <span class="mnav-h">Buy</span>
@@ -376,6 +379,7 @@ function renderNav(r) {
     <a href="#/?cat=short_stay"${cur(on && cat === "short_stay")}>Short Stay</a>
     <a href="#/list"${cur(r.path === "/list")}>List Your Property</a>
     <a href="#/dashboard"${cur(r.path === "/dashboard")}>Dashboard</a>${getSession()?.moderator ? `<a href="#/moderation"${cur(r.path === "/moderation")}>Moderation</a>` : ""}
+    <a href="#/messages"${cur(r.path.startsWith("/messages"))}>Messages<span class="mnav-msg-n"></span></a>
     <a href="#/saved"${cur(r.path === "/saved")}>Saved properties<span class="mnav-saved-n">${getFavs().length ? ` (${getFavs().length})` : ""}</span></a>
     <div class="mnav-acts"><a href="#/login" class="btn ghost">Log in</a><a href="#/signup" class="btn cta">Sign up</a></div></div>`;
   const me = getSession();
@@ -1464,8 +1468,7 @@ function renderListing(id) {
         <button class="btn cta" type="button" id="toinq" style="justify-self:start">Message ${short ? "the host" : "the provider"}</button></section>
       ${short ? `<section class="panel stick" id="book"><h2>Book this stay</h2><form class="demo-form" data-msg="Booking request noted (demo only; nothing was sent)."><label class="field">Check in<input class="input" type="date" required></label><label class="field">Check out<input class="input" type="date" required></label><label class="field">Guests<input class="input" type="number" min="1" value="2"></label><button class="btn cta">Request booking</button><p class="note">Nightly rate ${money(l.price, l.currency)}. Static preview: no booking is made.</p></form></section>` : ""}
       <section class="panel${short ? "" : " stick"}" id="inquire"><h2>${short ? "Ask the host a question" : "Message the provider"}</h2>
-        <form class="demo-form" data-msg="Message noted (demo only; nothing was sent)."><label class="field">Your name<input class="input" required></label><label class="field">Phone or email<input class="input" required></label>
-        <label class="field">Message<textarea class="input" rows="4" required>Hello, is this property still available?</textarea></label><button class="btn cta">Send message</button></form></section>
+        ${msgFormHTML(l)}</section>
     </aside></div>
     ${similar.length ? `<section id="similar" style="display:grid;gap:16px"><h2 style="font-size:22px">Similar ${l.category === "sale" ? "properties for sale" : l.category === "rent" ? "rentals" : "short stays"} in ${esc(l.city)}</h2><div class="cards">${similar.map(cardHTML).join("")}</div></section>` : ""}
     ${closed ? "" : `<div class="lbar" id="lbar"><div class="lbar-p"><b class="num">${esc(priceLabel(l))}</b><span>${esc(l.locality)}</span></div><button type="button" class="btn cta" id="lbar-go">${short ? "Book this stay" : "Message the provider"}</button></div>`}
@@ -1473,6 +1476,7 @@ function renderListing(id) {
   wireDemoForms();
   $("#report").onclick = () => openReport({ listingId: l.id, providerId: p.id, title: l.title });
   /* nothing to ask about or book once it's gone */
+  wireMsgForm(l);
   if (closed) ["#toinq", "#book", "#inquire", "#mortgage"].forEach(sel => $(sel)?.remove());
   else {
     $("#toinq").onclick = () => $("#inquire").scrollIntoView({ behavior: "smooth" });
@@ -1605,25 +1609,151 @@ function renderTrust() {
   if ("IntersectionObserver" in window) { const io = new IntersectionObserver(es => { const v = es.filter(e => e.isIntersecting).sort((x, y) => x.boundingClientRect.top - y.boundingClientRect.top)[0]; if (v) mark(v.target.id); }, { rootMargin: "-20% 0px -65% 0px" });
     document.querySelectorAll(".tp-sec").forEach(x => io.observe(x)); }
 }
-/* ---------- saved properties ---------- */
+/* ---------- messages: conversations between people looking and providers ----------
+   Preview: kept in this browser ("threads"), like accounts. A conversation is about one listing, between one enquirer and its provider.
+   Who you are here: the provider side of conversations about your listings, and the enquirer side of ones you started. */
+const getThreads = () => { try { return JSON.parse(localStorage.getItem("threads") || "[]"); } catch (e) { return []; } };
+const saveThreads = t => { try { localStorage.setItem("threads", JSON.stringify(t)); return true; } catch (e) { return false; } };
+const meKey = () => { const s = getSession(); return s ? s.accountId || s.providerId || (s.moderator ? "moderator" : "guest") : "guest"; };
+const sideIn = t => { const s = getSession(); return s?.providerId && t.providerId === s.providerId ? "provider" : t.seekerKey === meKey() ? "seeker" : null; };
+const myThreads = () => getThreads().filter(sideIn).sort((a, b) => b.msgs.at(-1).at - a.msgs.at(-1).at);
+const unreadIn = t => { const me = sideIn(t); if (!me) return 0; const seen = t.read?.[me] || 0; return t.msgs.filter(m => m.from !== me && m.at > seen).length; };
+const msgTime = at => { const d = new Date(at), now = new Date(); return d.toDateString() === now.toDateString() ? d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }); };
+function msgBadge() {
+  const n = myThreads().reduce((a, t) => a + unreadIn(t), 0), a = $("#barmsg"), c = $("#barmsgn"); if (!a) return;
+  c.textContent = n; c.hidden = !n; a.setAttribute("aria-label", n ? `Messages: ${n} unread` : "Messages");
+  document.querySelectorAll(".mnav-msg-n").forEach(x => x.textContent = n ? ` (${n} new)` : "");
+}
+/* sample enquiries so a sample provider's inbox isn't empty in the preview; marked as samples wherever they show */
+(function seedThreads() {
+  try { if (localStorage.getItem("threadsSeeded")) return; } catch (e) { return; }
+  const pick = DATA.filter(l => !l.mine && !isClosed(l)).slice(0, 2), now = Date.now(), H = 36e5;
+  const seed = pick.map((l, i) => ({ id: "s" + (i + 1), sample: true, listingId: l.id, providerId: l.provider.id, seekerKey: "sample", seekerName: i ? "Esi Owusu" : "Kofi Mensah", contact: "",
+    msgs: [{ from: "seeker", text: i ? "Is the advance negotiable, and can I view it on Saturday?" : "Hello, is this property still available? I'd like to arrange a viewing.", at: now - (i ? 5 : 26) * H }],
+    read: {} }));
+  saveThreads([...getThreads(), ...seed]); try { localStorage.setItem("threadsSeeded", "1"); } catch (e) {}
+})();
+function msgFormHTML(l) {
+  const s = getSession(), mine = s?.providerId && l.provider.id === s.providerId;
+  if (mine) return `<p class="note">This is your listing. Enquiries about it arrive in <a href="#/messages">Messages</a>.</p>`;
+  const t = getThreads().find(x => x.listingId === l.id && x.seekerKey === meKey());
+  return `${t ? `<p class="msg-prev">You've messaged about this before. <a href="#/messages/${t.id}">Open the conversation</a></p>` : ""}
+    <form id="msgf" novalidate>${s?.name ? `<p class="note msg-as">Sending as <b>${esc(s.name)}</b></p>`
+      : `<label class="field">Your name<input class="input" name="name" autocomplete="name" required maxlength="80"></label><label class="field">Phone or email<input class="input" name="contact" autocomplete="email" required maxlength="120"></label>`}
+    <label class="field">Message<textarea class="input" name="text" rows="4" required maxlength="2000">${t ? "" : "Hello, is this property still available?"}</textarea></label>
+    <p class="msg-err" id="msgf-err" role="alert" hidden></p>
+    <button class="btn cta">Send message</button><p class="note msg-safe">Keep conversations here. Never pay before you've seen the property.</p></form>`;
+}
+function wireMsgForm(l) {
+  const f = $("#msgf"); if (!f) return;
+  const err = $("#msgf-err"), fail = (m, k) => { err.textContent = m; err.hidden = false; f.elements[k]?.focus(); };
+  f.oninput = () => { err.hidden = true; };
+  f.onsubmit = e => {
+    e.preventDefault();
+    const v = k => String(f.elements[k]?.value || "").trim(), s = getSession();
+    if (!s?.name && !v("name")) return fail("Enter your name.", "name");
+    if (!s?.name && !v("contact")) return fail("Enter a phone number or email so they can reply outside PropertyLens if needed.", "contact");
+    if (!v("text")) return fail("Write a message first.", "text");
+    const all = getThreads(), now = Date.now();
+    let t = all.find(x => x.listingId === l.id && x.seekerKey === meKey());
+    if (t) t.msgs.push({ from: "seeker", text: v("text"), at: now });
+    else { t = { id: newId(), listingId: l.id, providerId: l.provider.id, seekerKey: meKey(), seekerName: s?.name || v("name"), contact: s?.email || v("contact"), msgs: [{ from: "seeker", text: v("text"), at: now }], read: { seeker: now } }; all.push(t); }
+    t.read = { ...t.read, seeker: now };
+    if (!saveThreads(all)) return fail("This browser won't let us save the message (storage is full or blocked).");
+    $("#inquire").innerHTML = `<h2>Message sent</h2><p class="msg-done">Sent to <b>${esc(l.provider.name)}</b>. Their reply will appear in Messages.</p>
+      <div class="actions"><a href="#/messages/${t.id}" class="btn cta">Open the conversation</a></div>`;
+    $("#inquire a.btn")?.focus(); msgBadge();
+  };
+}
+function renderMessages(openId) {
+  document.title = "Messages · PropertyLens";
+  const list = myThreads(), wide = matchMedia("(min-width: 861px)").matches;
+  let t = list.find(x => x.id === openId) || null;
+  if (!t && openId) { location.replace("#/messages"); return; }
+  if (!t && wide && list.length) t = list[0];
+  const L = x => DATA.find(d => d.id === x.listingId), who = x => sideIn(x) === "provider" ? x.seekerName : (L(x)?.provider.name || "Provider");
+  if (t) { const me = sideIn(t); t.read = { ...t.read, [me]: Date.now() }; saveThreads(getThreads().map(x => x.id === t.id ? t : x)); }
+  const item = x => { const l = L(x), last = x.msgs.at(-1), u = unreadIn(x), mineLast = last.from === sideIn(x);
+    return `<li><a href="#/messages/${x.id}" class="mc-item${t && x.id === t.id ? " on" : ""}${u ? " unread" : ""}"${t && x.id === t.id ? ' aria-current="true"' : ""}>
+      <img src="${l?.photos[0] || PLACEHOLDER}" alt="" onerror="this.onerror=null;this.src='icon.svg'">
+      <span class="mc-item-txt"><span class="mc-item-top"><b>${esc(who(x))}</b><time class="num">${msgTime(last.at)}</time></span>
+        <span class="mc-item-l">${esc(l?.title || "Listing removed")}${x.sample ? ' <span class="chip mc-sample">Sample</span>' : ""}</span>
+        <span class="mc-item-last">${mineLast ? "You: " : ""}${esc(last.text)}</span></span>
+      ${u ? `<span class="mc-dot num" aria-label="${u} unread">${u}</span>` : ""}</a></li>`; };
+  const thread = x => { const l = L(x), me = sideIn(x); let day = "";
+    return `<div class="mc-conv-head">${wide ? "" : `<a href="#/messages" class="mc-back" aria-label="All conversations">‹</a>`}
+        ${avatarHTML(me === "provider" ? x.seekerKey : x.providerId, who(x), "av-sm")}
+        <div class="mc-who"><h2 id="mc-h" tabindex="-1">${esc(who(x))}</h2><span>${me === "provider" ? `Enquiry${x.contact ? ` · ${esc(x.contact)}` : ""}` : esc(L(x)?.provider.business || "Provider")}</span></div></div>
+      ${l ? `<a href="#/listings/${l.id}" class="mc-listing"><img src="${l.photos[0] || PLACEHOLDER}" alt=""><span><b>${esc(l.title)}</b><span class="num">${esc(priceLabel(l))} · ${esc(l.locality)}</span></span>${isClosed(l) ? `<span class="chip closed">${statusLabel(l)}</span>` : ""}</a>` : ""}
+      ${x.sample ? `<p class="mc-note">Sample conversation for the preview. Replies you send are saved in this browser.</p>` : ""}
+      <ol class="mc-msgs" id="mc-msgs" aria-label="Messages">${x.msgs.map(m => { const d = new Date(m.at).toDateString(), sep = d !== day ? (day = d, `<li class="mc-day"><span>${new Date(m.at).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}</span></li>`) : "";
+        return sep + `<li class="mc-msg ${m.from === me ? "me" : "them"}"><span class="visually-hidden">${m.from === me ? "You" : esc(who(x))}: </span><p>${esc(m.text).replace(/\n/g, "<br>")}</p><time class="num">${new Date(m.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</time></li>`; }).join("")}</ol>
+      <form class="mc-compose" id="mc-f"><label class="visually-hidden" for="mc-text">Reply to ${esc(who(x))}</label>
+        <textarea id="mc-text" class="input" rows="1" maxlength="2000" placeholder="Write a message" enterkeyhint="send"></textarea>
+        <button class="btn cta" id="mc-send">Send</button></form>
+      <p class="mc-safe">Keep conversations on PropertyLens, and never pay before you've seen the property. Something wrong? Use “Report this listing” on its page.</p>`; };
+  $("#app").innerHTML = `<div class="page wrap mc-page${t ? " has-open" : ""}">
+    <h1 class="mc-title">Messages</h1>
+    ${list.length ? `<div class="mc">
+      <nav class="mc-list" aria-label="Conversations"><ul>${list.map(item).join("")}</ul></nav>
+      <section class="mc-conv" aria-labelledby="mc-h">${t ? thread(t) : `<div class="mc-pick"><p>Choose a conversation.</p></div>`}</section></div>`
+    : `<div class="saved-empty mc-empty"><span class="saved-empty-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg></span><h2>No messages yet</h2>
+        <p>${getSession()?.providerId ? "Enquiries about your listings will appear here." : "Message a provider from any listing page, and the conversation will continue here."}</p>
+        <div class="actions"><a href="#/" class="btn cta">Browse properties</a></div></div>`}
+    <p class="note mc-local">Messages in this preview are kept in this browser only. To see both sides, send a message, then log in as that listing's provider to reply.</p></div>`;
+  msgBadge();
+  const box = $("#mc-msgs"); if (box) box.scrollTop = box.scrollHeight;
+  const f = $("#mc-f"); if (!f) return;
+  const ta = $("#mc-text"), grow = () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 160) + "px"; };
+  ta.oninput = grow;
+  ta.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); f.requestSubmit(); } };
+  f.onsubmit = e => {
+    e.preventDefault(); const text = ta.value.trim(); if (!text) { ta.focus(); return; }
+    const all = getThreads(), x = all.find(y => y.id === t.id), me = sideIn(x), now = Date.now();
+    x.msgs.push({ from: me, text, at: now }); x.read = { ...x.read, [me]: now };
+    if (!saveThreads(all)) return;
+    renderMessages(t.id); $("#mc-text")?.focus();
+  };
+  if (openId && !wide) $("#mc-h")?.focus({ preventScroll: true });
+}
+/* ---------- saved properties: a shortlist to decide from ----------
+   Available ones first (sortable), then let or sold ones in their own group. Compare takes the first four available in the order shown. */
+let savedSort = "saved";
+const SAVED_SORTS = [["saved", "Recently saved"], ["price_asc", "Price: low to high"], ["price_desc", "Price: high to low"]];
 function renderSaved(afterRemove) {
   document.title = "Saved properties · PropertyLens";
-  const ids = getFavs(), items = ids.map(id => DATA.find(l => l.id === id)).filter(Boolean);
-  const live = items.filter(l => !isClosed(l)).length, gone = items.length - live;
+  const ids = getFavs(), all = ids.map(id => DATA.find(l => l.id === id)).filter(Boolean);
+  const pr = l => l.priceGhs ?? null, order = { price_asc: 1, price_desc: -1 }[savedSort];
+  const live = all.filter(l => !isClosed(l)), gone = all.filter(isClosed);
+  if (order) live.sort((x, y) => pr(x) == null ? 1 : pr(y) == null ? -1 : (pr(x) - pr(y)) * order);
+  const cmpIds = live.slice(0, CMP_MAX).map(l => l.id);
   const undo = afterRemove && savedUndo ? `<div class="saved-undo" role="status"><span>Removed <b>${esc(savedUndo.title)}</b>.</span><button type="button" class="text-link" id="saved-undo">Undo</button></div>` : "";
+  const sub = all.length ? `${live.length} available${gone.length ? ` · ${gone.length} no longer available` : ""}` : "";
   $("#app").innerHTML = `<div class="page wrap saved-page">
-    <div class="saved-head"><div><h1>Saved properties</h1>
-      <p class="note">${items.length ? `${items.length} saved${gone ? `, ${gone} no longer available` : ""}. Saved in this browser, so they won't appear on another device.` : "Saved in this browser, so they won't appear on another device."}</p></div>
-      ${items.length > 1 ? `<button type="button" class="btn ghost small" id="saved-clear">Remove all</button>` : ""}</div>
+    <header class="saved-head">
+      <div class="saved-title"><h1>Saved properties${all.length ? ` <span class="saved-n num">${all.length}</span>` : ""}</h1>
+        ${sub ? `<p class="saved-sub">${sub}</p>` : ""}</div>
+      ${live.length > 1 ? `<div class="saved-cta"><a class="btn cta" href="${hrefFor("/compare", { ids: cmpIds.join(",") })}">Compare ${cmpIds.length === live.length ? (live.length === 2 ? "both" : `all ${live.length}`) : `the first ${cmpIds.length}`}</a>
+        <span class="saved-cta-note">${live.length > CMP_MAX ? `Side by side, up to ${CMP_MAX} at a time. Tick Compare on cards to choose others.` : "See price, size and checks side by side."}</span></div>` : ""}
+    </header>
     ${undo}
-    ${items.length ? `<div class="cards" id="saved-cards">${items.map(cardHTML).join("")}</div>
-      <p class="note saved-tip">Tick Compare on two or more to see them side by side.</p>`
-      : `<div class="saved-empty"><span class="saved-empty-ic" aria-hidden="true">${SVG.heart}</span><h2>Nothing saved yet</h2><p>Tap the heart on any property to keep it here while you look around.</p>
-        <div class="actions"><a href="#/" class="btn cta">Browse properties for sale</a><a href="#/?cat=rent" class="btn ghost">Homes to rent</a></div></div>`}
+    ${live.length ? `<div class="saved-bar">
+        <label class="saved-sort">Sort by <select class="input" id="saved-sort">${SAVED_SORTS.map(([v, t]) => `<option value="${v}"${v === savedSort ? " selected" : ""}>${t}</option>`).join("")}</select></label>
+        ${all.length > 1 ? `<button type="button" class="text-link saved-clear" id="saved-clear">Remove all</button>` : ""}</div>
+      <div class="cards" id="saved-cards">${live.map(cardHTML).join("")}</div>` : ""}
+    ${gone.length ? `<section class="saved-gone" aria-labelledby="saved-gone-h"><div class="saved-gone-head"><div><h2 id="saved-gone-h">No longer available</h2><p class="note">These have been let or sold. They stay here until you remove them.</p></div>
+        <button type="button" class="btn ghost small" id="saved-gone-clear">Remove ${gone.length === 1 ? "it" : `these ${gone.length}`}</button></div>
+      <div class="cards" id="saved-gone-cards">${gone.map(cardHTML).join("")}</div></section>` : ""}
+    ${!all.length ? `<div class="saved-empty"><span class="saved-empty-ic" aria-hidden="true">${SVG.heart}</span><h2>Nothing saved yet</h2><p>Tap the heart on any property to keep it here while you look around.</p>
+        <div class="actions"><a href="#/" class="btn cta">Browse properties for sale</a><a href="#/?cat=rent" class="btn ghost">Homes to rent</a></div></div>` : ""}
+    <p class="note saved-local">Saved in this browser, so they won't appear on another device.</p>
   </div>`;
-  $("#saved-undo")?.addEventListener("click", () => { const u = savedUndo; savedUndo = null; setFavs(u.ids); renderSaved(); });
+  $("#saved-undo")?.addEventListener("click", () => { const u = savedUndo; savedUndo = null; setFavs(u.ids); renderSaved(); $("h1")?.focus?.(); });
   $("#saved-clear")?.addEventListener("click", () => { savedUndo = { ids: getFavs(), title: `all ${getFavs().length} properties` }; setFavs([]); renderSaved(true); });
-  if (afterRemove) ($("#saved-undo") || $("h1"))?.focus?.();
+  $("#saved-gone-clear")?.addEventListener("click", () => { const g = new Set(gone.map(l => l.id)); savedUndo = { ids: getFavs(), title: gone.length === 1 ? gone[0].title : `${gone.length} properties that are no longer available` }; setFavs(getFavs().filter(id => !g.has(id))); renderSaved(true); });
+  $("#saved-sort")?.addEventListener("change", e => { savedSort = e.target.value; savedUndo = null; renderSaved(); $("#saved-sort")?.focus(); });
+  const h = $("h1"); if (h) h.tabIndex = -1;
+  if (afterRemove) ($("#saved-undo") || h)?.focus?.();
 }
 /* ---------- compare ---------- */
 function renderCompare(r) {
@@ -2561,6 +2691,7 @@ function render() {
   else if (r.path === "/trust") renderTrust();
   else if (r.path === "/compare") renderCompare(r);
   else if (r.path === "/saved") renderSaved();
+  else if (r.path === "/messages" || r.path.startsWith("/messages/")) renderMessages(r.path.split("/")[2] || "");
   else if (r.path === "/account") renderAccount();
   else if (r.path === "/moderation") renderModeration(r);
   else if (/^\/providers\/[^/]+$/.test(r.path)) renderProvider(decodeURIComponent(r.path.split("/").pop()));
@@ -2592,7 +2723,7 @@ render();
       <li>Listings are supplied by providers and checked by moderators where stated. Verification is not a title search.</li>
       <li>PropertyLens does not hold rent, deposits or purchase funds.</li>
       <li>Current listings are sample data for the pilot.</li>
-      <li>This is a static HTML preview: accounts and saved properties are kept in this browser only, and messaging and booking are not connected.</li>
+      <li>This is a static HTML preview: accounts, saved properties and messages are kept in this browser only, and booking is not connected.</li>
     </ul></div></section>
 </footer>
 <script>$("#fbrand").innerHTML = WORDMARK(36);</script>
