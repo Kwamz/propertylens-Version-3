@@ -22,6 +22,8 @@ if (location.protocol === "file:" || /^(localhost|127\.0\.0\.1)$/.test(location.
   <a href="#/" class="brand" aria-label="PropertyLens home" id="brand"></a>
   <nav class="nav" aria-label="Main" id="nav"></nav>
   <div class="bar-right">
+    <a href="#/saved" class="bar-saved" id="barsaved" aria-label="Saved properties"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-8-4.9-8-11A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5c0 6.1-8 11-8 11z"/></svg><span class="bar-saved-n" id="barsavedn" hidden></span></a>
+    <script>try { var fn = JSON.parse(localStorage.getItem("favs") || "[]").length, fe = document.getElementById("barsavedn"); if (fn) { fe.textContent = fn; fe.hidden = false; document.getElementById("barsaved").setAttribute("aria-label", "Saved properties: " + fn); } } catch (e) {}</script>
     <button class="icon-btn" id="theme" type="button" style="border:0;background:none;cursor:pointer"></button>
     <span id="bar-auth" style="display:contents"></span>
     <script>/* Filled here, before first paint, so the header doesn't slide when the app script arrives. renderNav() redraws it with this same function. */
@@ -365,6 +367,7 @@ function renderNav(r) {
     <a href="#/?cat=short_stay"${cur(on && cat === "short_stay")}>Short Stay</a>
     <a href="#/list"${cur(r.path === "/list")}>List Your Property</a>
     <a href="#/dashboard"${cur(r.path === "/dashboard")}>Dashboard</a>${getSession()?.moderator ? `<a href="#/moderation"${cur(r.path === "/moderation")}>Moderation</a>` : ""}`;
+  const bs = $("#barsaved"); if (bs) r.path === "/saved" ? bs.setAttribute("aria-current", "page") : bs.removeAttribute("aria-current");
   const curT = t => on && !cat && (r.q.type || "") === t ? ' aria-current="page"' : "";
   $("#mnav").innerHTML = `<div class="mnav-in wrap">
     <span class="mnav-h">Buy</span>
@@ -373,6 +376,7 @@ function renderNav(r) {
     <a href="#/?cat=short_stay"${cur(on && cat === "short_stay")}>Short Stay</a>
     <a href="#/list"${cur(r.path === "/list")}>List Your Property</a>
     <a href="#/dashboard"${cur(r.path === "/dashboard")}>Dashboard</a>${getSession()?.moderator ? `<a href="#/moderation"${cur(r.path === "/moderation")}>Moderation</a>` : ""}
+    <a href="#/saved"${cur(r.path === "/saved")}>Saved properties<span class="mnav-saved-n">${getFavs().length ? ` (${getFavs().length})` : ""}</span></a>
     <div class="mnav-acts"><a href="#/login" class="btn ghost">Log in</a><a href="#/signup" class="btn cta">Sign up</a></div></div>`;
   const me = getSession();
   $("#bar-auth").innerHTML = barAuthHTML(me);
@@ -510,7 +514,7 @@ function cardHTML(l) {
   const href = `#/listings/${l.id}`;
   const c = l.confirmedDays, v = verificationOf(l), cmp = getCmp().includes(l.id);
   const nearTxt = cardNear && hasGeo(l) ? `${fmtKm(kmFrom(l, cardNear))} from ${cardNear.name}` : "";
-  return `<article class="lcard" data-id="${l.id}">
+  return `<article class="lcard" data-id="${l.id}">${favBtn(l, "heart lcard-heart")}
     <a href="${href}" class="lcard-media" tabindex="-1" aria-hidden="true"><img src="${l.photos[0] || PLACEHOLDER}" class="${l.photos[0] ? "" : "placeholder"}" onerror="this.onerror=null;this.src='icon.svg';this.className='placeholder'" alt="" loading="lazy"><span class="badge ${tone}">${badge}</span>${boostOf(l) ? '<span class="ribbon" title="Paid placement">Sponsored</span>' : ""}${l.availability !== "available" ? `<span class="chip ${isClosed(l) ? "closed" : "warn"} lcard-offer">${statusLabel(l)}</span>` : ""}</a>
     <div class="lcard-body">
       <div class="lcard-top"><div class="lcard-head">
@@ -528,6 +532,28 @@ function cardHTML(l) {
 
 /* ---------- featured (paid) properties ---------- */
 const getFavs = () => { try { return JSON.parse(localStorage.getItem("favs") || "[]"); } catch (e) { return []; } };
+/* saved properties ("favs"): newest first, kept in this browser. Every heart carries data-fav and data-title, so one handler serves them all. */
+const setFavs = ids => { try { localStorage.setItem("favs", JSON.stringify(ids)); } catch (e) {} favBadge(); };
+const favLabel = (on, title) => (on ? "Saved: " : "Save ") + title;
+function favBadge() {
+  const n = getFavs().length, a = $("#barsaved"), c = $("#barsavedn"); if (!a) return;
+  c.textContent = n; c.hidden = !n; a.setAttribute("aria-label", n ? `Saved properties: ${n}` : "Saved properties");
+  document.querySelectorAll(".mnav-saved-n").forEach(x => x.textContent = n ? ` (${n})` : "");
+}
+function syncFav(id) {
+  const on = getFavs().includes(id);
+  document.querySelectorAll(`[data-fav="${id}"]`).forEach(b => { b.setAttribute("aria-pressed", on); if (b.dataset.title) b.setAttribute("aria-label", favLabel(on, b.dataset.title)); const t = b.querySelector(".fav-t"); if (t) t.textContent = on ? "Saved" : "Save"; });
+}
+const favBtn = (l, cls = "heart") => `<button class="${cls}" type="button" data-fav="${l.id}" data-title="${esc(l.title)}" aria-pressed="${getFavs().includes(l.id)}" aria-label="${favLabel(getFavs().includes(l.id), esc(l.title))}">${SVG.heart}${cls.includes("fav-inline") ? `<span class="fav-t">${getFavs().includes(l.id) ? "Saved" : "Save"}</span>` : ""}</button>`;
+let savedUndo = null; /* the list before the last removal on the Saved page */
+document.addEventListener("click", e => {
+  const b = e.target.closest?.("[data-fav]"); if (!b) return;
+  e.preventDefault();
+  const id = +b.dataset.fav, before = getFavs(), on = !before.includes(id);
+  setFavs(on ? [id, ...before] : before.filter(x => x !== id));
+  syncFav(id);
+  if (!on && route().path === "/saved") { savedUndo = { ids: before, title: b.dataset.title }; renderSaved(true); }
+});
 const SVG = {
   bed: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V6M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.5"/></svg>',
   bath: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18v2a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM6 12V6a2 2 0 0 1 4 0M6 19l-1 2M18 19l1 2"/></svg>',
@@ -588,7 +614,7 @@ function featuredCardHTML(l, lead) {
   return `<article class="fcard">
     <div class="fcard-media"><a href="${href}" tabindex="-1" aria-hidden="true"><img src="${l.photos[0] || PLACEHOLDER}" class="${l.photos[0] ? "" : "placeholder"}" onerror="this.onerror=null;this.src='icon.svg';this.className='placeholder'" alt="" ${lead ? "" : 'loading="lazy"'}></a>
       <span class="fcard-sponsored" title="Paid placement">Sponsored</span>
-      <button class="heart" type="button" data-fav="${l.id}" aria-pressed="${fav}" aria-label="Save ${esc(l.title)}">${SVG.heart}</button></div>
+      ${favBtn(l)}</div>
     <div class="fcard-body">
       <span class="fcard-kind">${esc(kind)}</span>
       <div class="fcard-top"><div class="fcard-head">
@@ -650,13 +676,6 @@ function wireFeatured() {
   };
   if ($("#fprev")) { $("#fprev").onclick = () => turn(-1); $("#fnext").onclick = () => turn(1); }
   if ($("#fall")) $("#fall").onclick = e => { e.preventDefault(); const r = $("#results"); r?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
-  g.onclick = e => {
-    const b = e.target.closest("[data-fav]"); if (!b) return;
-    const id = +b.dataset.fav, on = !getFavs().includes(id);
-    try { localStorage.setItem("favs", JSON.stringify(on ? [...getFavs(), id] : getFavs().filter(x => x !== id))); } catch (err) {}
-    b.setAttribute("aria-pressed", on);
-    b.setAttribute("aria-label", (on ? "Saved: " : "Save ") + b.closest(".fcard").querySelector(".fcard-title").textContent);
-  };
 }
 
 /* hero search field icons: outline, so they sit quietly inside the pill fields */
@@ -1409,7 +1428,7 @@ function renderListing(id) {
         <div class="actions"><span class="chip">${CAT[l.category]}</span><span class="chip">${l.propertyType}</span><span class="chip ${tone}">${avail}</span>${(bo => bo ? `<span class="chip featured" title="The provider paid for this placement">Sponsored · ${bo.name} until ${shortDate(bo.ends)}</span>` : "")(boostOf(l))}</div>
         <h1 class="ltitle">${esc(l.title)}</h1>
         <div class="note">${esc(l.locality)}, ${esc(l.city)}, ${esc(l.region)}${l.digital ? ` · Digital address <span class="mono">${esc(l.digital)}</span>` : ""}</div>
-        <div class="actions" style="align-items:baseline"><span class="price lprice num">${esc(priceLabel(l))}</span>${l.currency === "USD" ? `<span class="note num">≈ ${money(l.price * FX, "GHS")} at ${FX} GHS/USD</span>` : ""}</div>
+        <div class="actions lprice-row" style="align-items:baseline"><span class="price lprice num">${esc(priceLabel(l))}</span>${favBtn(l, "btn ghost small fav-inline")}${l.currency === "USD" ? `<span class="note num">≈ ${money(l.price * FX, "GHS")} at ${FX} GHS/USD</span>` : ""}</div>
         <div class="actions note"><span class="mono">${ref(l.id)}</span><span class="chip ${fresh[1]}">${fresh[0]}</span><a href="#verification" class="chip ${lvlTone} vchip" id="tover">${lvl}${v.last !== null ? ` · last checked ${shortDate(daysAgo(v.last))}` : ""}</a><span>${l.views.toLocaleString()} views</span></div>
       </div>
       <div class="panel kv num">${l.propertyType === "Land"
@@ -1585,6 +1604,26 @@ function renderTrust() {
   mark(SECS[0][0]);
   if ("IntersectionObserver" in window) { const io = new IntersectionObserver(es => { const v = es.filter(e => e.isIntersecting).sort((x, y) => x.boundingClientRect.top - y.boundingClientRect.top)[0]; if (v) mark(v.target.id); }, { rootMargin: "-20% 0px -65% 0px" });
     document.querySelectorAll(".tp-sec").forEach(x => io.observe(x)); }
+}
+/* ---------- saved properties ---------- */
+function renderSaved(afterRemove) {
+  document.title = "Saved properties · PropertyLens";
+  const ids = getFavs(), items = ids.map(id => DATA.find(l => l.id === id)).filter(Boolean);
+  const live = items.filter(l => !isClosed(l)).length, gone = items.length - live;
+  const undo = afterRemove && savedUndo ? `<div class="saved-undo" role="status"><span>Removed <b>${esc(savedUndo.title)}</b>.</span><button type="button" class="text-link" id="saved-undo">Undo</button></div>` : "";
+  $("#app").innerHTML = `<div class="page wrap saved-page">
+    <div class="saved-head"><div><h1>Saved properties</h1>
+      <p class="note">${items.length ? `${items.length} saved${gone ? `, ${gone} no longer available` : ""}. Saved in this browser, so they won't appear on another device.` : "Saved in this browser, so they won't appear on another device."}</p></div>
+      ${items.length > 1 ? `<button type="button" class="btn ghost small" id="saved-clear">Remove all</button>` : ""}</div>
+    ${undo}
+    ${items.length ? `<div class="cards" id="saved-cards">${items.map(cardHTML).join("")}</div>
+      <p class="note saved-tip">Tick Compare on two or more to see them side by side.</p>`
+      : `<div class="saved-empty"><span class="saved-empty-ic" aria-hidden="true">${SVG.heart}</span><h2>Nothing saved yet</h2><p>Tap the heart on any property to keep it here while you look around.</p>
+        <div class="actions"><a href="#/" class="btn cta">Browse properties for sale</a><a href="#/?cat=rent" class="btn ghost">Homes to rent</a></div></div>`}
+  </div>`;
+  $("#saved-undo")?.addEventListener("click", () => { const u = savedUndo; savedUndo = null; setFavs(u.ids); renderSaved(); });
+  $("#saved-clear")?.addEventListener("click", () => { savedUndo = { ids: getFavs(), title: `all ${getFavs().length} properties` }; setFavs([]); renderSaved(true); });
+  if (afterRemove) ($("#saved-undo") || $("h1"))?.focus?.();
 }
 /* ---------- compare ---------- */
 function renderCompare(r) {
@@ -1792,7 +1831,7 @@ function renderAccount() {
       <div><dt>Account type</dt><dd>${role[1]}</dd></div>
       ${a ? `<div><dt>Member since</dt><dd>${longDate(fromIso(a.created))}</dd></div>` : ""}</dl></section>
     ${s.providerId ? `<section class="panel"><h2>Listings and placements</h2><p class="note">Add listings, get verified and manage Boost, Featured and Spotlight placements from your dashboard.</p><div class="actions"><a href="#/dashboard" class="btn cta">Open your dashboard</a><a href="#/dashboard/new" class="btn ghost">Add a listing</a></div></section>`
-      : `<section class="panel"><h2>Your shortlist</h2><p class="note">${saved ? `${saved} propert${saved === 1 ? "y" : "ies"} picked to compare.` : "Nothing picked to compare yet."} ${favs ? `${favs} saved from the featured section.` : ""}</p><div class="actions">${saved > 1 ? `<a href="${hrefFor("/compare", { ids: getCmp().join(",") })}" class="btn cta">Compare them</a>` : ""}<a href="#/" class="btn ghost">Browse listings</a></div></section>`}
+      : `<section class="panel"><h2>Your shortlist</h2><p class="note">${saved ? `${saved} propert${saved === 1 ? "y" : "ies"} picked to compare.` : "Nothing picked to compare yet."} ${favs ? `<a href="#/saved">${favs} saved propert${favs === 1 ? "y" : "ies"}</a>.` : "No saved properties yet."}</p><div class="actions">${saved > 1 ? `<a href="${hrefFor("/compare", { ids: getCmp().join(",") })}" class="btn cta">Compare them</a>` : ""}<a href="#/" class="btn ghost">Browse listings</a></div></section>`}
     ${a ? `<section class="panel"><h2>Delete account</h2><p class="note">Removes your account and profile from this browser. Your shortlist and comparisons stay until you clear them.</p><button type="button" class="btn danger" id="del-acct" style="justify-self:start">Delete account</button></section>` : ""}
     </aside></div></div>`;
   if (profFlash) { profFlash = ""; setTimeout(() => $("#prof-flash")?.focus()); }
@@ -2521,6 +2560,7 @@ function render() {
   else if (r.path === "/logout") { setSession(null); location.replace("#/"); return; }
   else if (r.path === "/trust") renderTrust();
   else if (r.path === "/compare") renderCompare(r);
+  else if (r.path === "/saved") renderSaved();
   else if (r.path === "/account") renderAccount();
   else if (r.path === "/moderation") renderModeration(r);
   else if (/^\/providers\/[^/]+$/.test(r.path)) renderProvider(decodeURIComponent(r.path.split("/").pop()));
