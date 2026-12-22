@@ -1,0 +1,6 @@
+# Design and animation skills used while building the site (not part of the website)
+.agents/
+.claude/
+
+# macOS folder settings
+.DS_Store
