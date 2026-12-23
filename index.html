@@ -893,9 +893,10 @@ function animatePricing() {
     gsap.utils.toArray("#app .page > .panel, #app .page > .grid2 > .panel, #app .page > .note").forEach(el => {
       const t = gsap.timeline({ defaults: { ease: "power3.out" }, scrollTrigger: { trigger: el, start: "top 90%", once: true } });
       t.from(el, { autoAlpha: 0, y: 40, duration: .8, clearProps: "transform,opacity,visibility" }, 0);
-      const tiers = el.querySelectorAll(".tier");
-      if (tiers.length) t.from(tiers, { autoAlpha: 0, y: 30, duration: .7, stagger: .12, clearProps: "transform,opacity,visibility" }, .2)
-        .from(el.querySelectorAll(".tier .pay"), { autoAlpha: 0, y: 8, duration: .5, stagger: .12 }, .4);
+      const tiers = el.querySelectorAll(".bx-tier");
+      if (tiers.length) t.from(tiers, { autoAlpha: 0, y: 24, duration: .7, stagger: .1, clearProps: "transform,opacity,visibility" }, .2)
+        .from(el.querySelectorAll(".bx td.on svg"), { autoAlpha: 0, scale: .4, duration: .45, ease: "back.out(2.2)", stagger: .06, clearProps: "transform,opacity,visibility" }, .45)
+        .from(el.querySelectorAll(".bx-rules li"), { autoAlpha: 0, y: 12, duration: .5, stagger: .07, clearProps: "transform,opacity,visibility" }, .6);
     });
   });
 }
@@ -1643,10 +1644,18 @@ const REACH = [["Matching search results", 1], ["Featured section on the home pa
 function renderPricing() {
   $("#app").innerHTML = hero("Simple plans for property professionals", "Searching and contacting providers is always free for home seekers. Agents, landlords and developers pay only for tools and extra visibility.") + `<div class="page wrap"><div class="plans">${PLANS.map(([name, price, feat], i) => `<section class="panel plan ${i === 1 ? "plan-pop" : ""}">${i === 1 ? '<span class="chip featured plan-flag">Most agents choose this</span>' : ""}<h2>${name}</h2><div class="pay num">${price.replace(/\/(month)$/, '<span class="pay-per">/$1</span>')}</div>${planLimitHTML(feat)}<ul class="ticks">${feat.filter(x => !LIMIT_RE.test(x)).map(x => `<li>${x}</li>`).join("")}</ul>${sessionProvider() ? (Object.keys(PLAN)[i] === planOf(sessionProvider().id) ? '<span class="btn ghost" aria-disabled="true">Your plan</span>' : `<a href="#/dashboard/plan" class="btn ${i ? "" : "ghost"}">Switch to ${name}</a>`) : `<a href="#/signup?next=dashboard" class="btn ${i ? "" : "ghost"}">${i ? "Create a provider account" : "Start free"}</a>`}</section>`).join("")}</div>
   <p class="note plans-note">Plan names and prices here are proposals, not final rates. Pilot pricing in Ghana cedis, subject to change.</p>
-  <section class="panel" id="boosts"><h2>Boost a listing</h2><p class="note" style="max-width:70ch">Pay once per listing for extra visibility. Each placement runs for a fixed period, then ends on its own. Nothing renews without asking you. Paid placements are always labeled “Sponsored”, and verification badges can't be bought. Featured and Spotlight appear on the home page only for ID-verified providers.</p>
-    <div class="tiers">${Object.values(TIERS).map(t => `<div class="tier"><h3>${t.name}</h3><div class="pay num">${t.price}<span> / ${t.days} days</span></div><p>${t.where}.</p>
-      <p class="reach-h">Appears in</p><ul class="reach">${REACH.map(([txt, need]) => { const on = t.rank >= need; return `<li class="${on ? "on" : ""}"><span class="reach-dot" aria-hidden="true"></span>${txt}<span class="visually-hidden">: ${on ? "yes" : "no"}</span></li>`; }).join("")}</ul></div>`).join("")}</div>
-    <p class="note">Your plan includes some placements each month (see above). Extra ones are bought per listing. Track when yours end in the <a href="#/dashboard">provider dashboard</a>.</p></section>
+  <section class="panel" id="boosts" aria-labelledby="boosts-h"><div class="bx-head"><h2 id="boosts-h">Boost a listing</h2><p class="bx-lead">Pay once per listing for extra visibility.</p></div>
+    <div class="bx-wrap"><table class="bx"><caption class="visually-hidden">Boost, Featured and Spotlight: price, how long each runs, and where each appears</caption>
+      <thead><tr><td class="bx-corner"><span class="bx-corner-l">Where it appears</span></td>${Object.values(TIERS).map(t => `<th scope="col" class="bx-tier"><span class="bx-name">${t.name}</span><span class="bx-pay num">${t.price}<span> / ${t.days} days</span></span><span class="bx-where">${t.where}.</span></th>`).join("")}</tr></thead>
+      <tbody>${REACH.map(([txt, need]) => `<tr><th scope="row">${txt}</th>${Object.values(TIERS).map(t => t.rank >= need
+        ? `<td class="on"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9"/><path d="m6 10.2 2.6 2.6L14 7.4"/></svg><span class="visually-hidden">Yes</span></td>`
+        : `<td><span class="bx-no" aria-hidden="true"></span><span class="visually-hidden">No</span></td>`).join("")}</tr>`).join("")}</tbody></table></div>
+    <ul class="bx-rules">
+      <li><b>Ends on its own.</b> Each placement runs for a fixed period. Nothing renews without asking you.</li>
+      <li><b>Always labeled.</b> Paid placements are always labeled “Sponsored”, and verification badges can't be bought.</li>
+      <li><b>Verified providers only on the home page.</b> Featured and Spotlight appear there only for ID-verified providers.</li>
+      <li><b>Included with some plans.</b> Your plan includes some placements each month (see above). Extra ones are bought per listing. Track when yours end in the <a href="#/dashboard">provider dashboard</a>.</li>
+    </ul></section>
   <section class="panel extras" aria-labelledby="extras-h"><h2 id="extras-h" class="visually-hidden">More for developers and businesses</h2><div><h3>Developer packages</h3><p class="note">Developers get the Agency / Developer plan's higher listing allowance plus promotion campaigns for new developments, such as featured placement across a launch period.</p></div>
   <div><h3>Advertising <span class="chip">Later</span></h3><p class="note">Banner and campaign advertising for banks, lawyers, movers and building suppliers opens once the site has enough traffic to be worth your money.</p></div><div><h3>Market insights <span class="chip">Later</span></h3><p class="note">Price and demand reports for professionals and investors, built from listing and enquiry data once it is deep enough to be reliable.</p></div></section>
 </div>`;

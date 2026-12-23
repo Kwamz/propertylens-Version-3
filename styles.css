@@ -2227,3 +2227,59 @@ html, body { overflow-x: clip }
 .tier .reach li.on .reach-dot::after { content: ""; position: absolute; left: 4.5px; top: 2px; width: 4px; height: 7px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg) }
 .tier > p:not(.reach-h) { min-height: 48px }
 @media (max-width: 760px) { .tier > p:not(.reach-h) { min-height: 0 } }
+
+/* ---------- pricing: boosts as one comparison table, rules as four short points ---------- */
+#boosts { gap: 18px }
+.bx-head { display: grid; gap: 4px }
+.bx-head h2 { margin: 0 }
+.bx-lead { margin: 0; font-size: 16px; color: var(--ink-2) }
+.bx-wrap { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface) }
+.bx { width: 100%; border-collapse: collapse; table-layout: fixed }
+.bx th, .bx td { padding: 14px 18px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line) }
+.bx tbody tr:last-child > * { border-bottom: 0 }
+.bx thead > tr > * { background: var(--band); vertical-align: bottom }
+.bx .bx-corner { width: 34%; }
+.bx-corner-l { font-size: 13px; font-weight: 600; color: var(--ink-2) }
+.bx-tier { display: table-cell; font-weight: 400 }
+.bx-tier > span { display: block }
+.bx-name { font-size: 17px; font-weight: 700; color: var(--ink) }
+.bx-pay { margin-top: 2px; font-size: 22px; font-weight: 700; color: var(--price) }
+.bx-pay span { font-size: 14px; font-weight: 500; color: var(--muted) }
+.bx-where { margin-top: 6px; font-size: 13.5px; line-height: 1.45; color: var(--ink-3) }
+.bx tbody th { font-size: 15px; font-weight: 500; color: var(--ink) }
+.bx tbody td { vertical-align: middle }
+.bx td.on svg { width: 22px; height: 22px; display: block; fill: var(--good); stroke: none }
+.bx td.on svg path { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.bx-no { display: block; width: 14px; height: 2px; margin-left: 4px; border-radius: 1px; background: var(--line-2) }
+.bx-rules { list-style: none; margin: 2px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 28px }
+.bx-rules li { padding-left: 14px; border-left: 2px solid var(--line); font-size: 14px; line-height: 1.5; color: var(--ink-3) }
+.bx-rules b { display: block; color: var(--ink); font-size: 14.5px; margin-bottom: 1px }
+@media (max-width: 640px) {
+  .bx, .bx thead, .bx tbody { display: block }
+  .bx tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .bx th, .bx td { padding: 10px 12px; border-bottom: 0 }
+  .bx thead .bx-corner { display: none }
+  .bx thead tr { border-bottom: 1px solid var(--line) }
+  .bx-tier { display: block }
+  .bx-name { font-size: 15px }
+  .bx-pay { font-size: 17px }
+  .bx-pay span { display: block; font-size: 12.5px }
+  .bx-where { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+  .bx tbody tr { border-bottom: 1px solid var(--line) }
+  .bx tbody tr:last-child { border-bottom: 0 }
+  .bx tbody th { grid-column: 1 / -1; padding: 12px 12px 0; font-size: 14px }
+  .bx tbody td { padding: 8px 12px 12px }
+  .bx-rules { grid-template-columns: minmax(0, 1fr) }
+}
+.bx thead > tr > .bx-tier { vertical-align: top }
+.bx thead > tr > .bx-corner { vertical-align: bottom }
+.bx tbody td { height: 50px }
+.bx-no { margin-top: 0 }
+.bx tbody td.on svg, .bx tbody td .bx-no { margin-block: 0 }
+.bx tbody td > :first-child { display: block }
+.bx tbody td:not(.on) { padding-top: 0; padding-bottom: 0 }
+.bx tbody td:not(.on) .bx-no { margin-block: 10px }
+@media (max-width: 640px) {
+  .bx tbody td { height: auto; display: flex; align-items: center; min-height: 42px; padding: 0 12px 8px }
+  .bx tbody td:not(.on) .bx-no { margin-block: 0 }
+}
