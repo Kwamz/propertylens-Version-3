@@ -933,8 +933,17 @@ function animateListing() {
     const head = main.firstElementChild, h1 = head.querySelector("h1");
     /* arrival */
     const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-    tl.from(q(".gallery > img"), { clipPath: "inset(0% 100% 0% 0%)", duration: 1.1, ease: "power4.inOut", stagger: .15, clearProps: "clipPath" }, 0)
-      .from(q(".gallery-more button"), { autoAlpha: 0, y: 10, duration: .4, stagger: .04, clearProps: "transform,opacity,visibility" }, .5)
+    /* gallery: fade and rise (transform and opacity only; the old clip-path wipe repainted every frame).
+       Each photo waits, briefly, until it's decoded, so none appears half-drawn. */
+    const gal = q(".gallery > img");
+    if (gal.length) {
+      gsap.set(gal, { autoAlpha: 0, y: 18, willChange: "transform, opacity" });
+      Promise.race([Promise.all(gal.map(i => i.decode ? i.decode().catch(() => {}) : 0)), new Promise(r => setTimeout(r, 300))]).then(() => {
+        if (!gal[0].isConnected) return;
+        gsap.to(gal, { autoAlpha: 1, y: 0, duration: .8, ease: "power3.out", force3D: true, stagger: .12, clearProps: "transform,opacity,visibility,willChange" });
+      });
+    }
+    tl.from(q(".gallery-more button"), { autoAlpha: 0, y: 10, duration: .4, stagger: .04, clearProps: "transform,opacity,visibility" }, .5)
       .from(head.querySelectorAll(":scope > .actions:first-child > *"), { autoAlpha: 0, y: 10, duration: .45, stagger: .05 }, .3);
     if (window.SplitText) { const split = SplitText.create(h1, { type: "words", mask: "words" }); tl.from(split.words, { yPercent: 110, duration: .8, ease: "power4.out", stagger: .05, onComplete: () => split.revert() }, .35); }
     else tl.from(h1, { autoAlpha: 0, y: 20, duration: .7 }, .35);
