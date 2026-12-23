@@ -1,6 +1,7 @@
 # Design and animation skills used while building the site (not part of the website)
 .agents/
 .claude/
+skills-lock.json
 
 # macOS folder settings
 .DS_Store
