@@ -2390,3 +2390,13 @@ html, body { overflow-x: clip }
   .cmp-group th { padding: 14px 14px 8px; background: none; border-bottom: 0 }
   .cmp-table tbody:first-of-type .cmp-group th { padding-top: 14px }
 }
+
+/* ---------- map view ----------
+   "Show all" brings far-off listings back into view; beside the map the card titles get the full
+   width, with the price on the line below, instead of being cut to a word. */
+.map-all { position: absolute; z-index: 600; top: 12px; right: 12px; box-shadow: 0 2px 10px rgb(0 0 0 / .2); background: var(--surface); color: var(--ink); border: 1px solid var(--line) }
+@media (pointer: coarse) { .map-all { height: 44px } }
+.map-area:not([hidden]) ~ .map-all { top: 56px }
+@media (pointer: coarse) { .map-area:not([hidden]) ~ .map-all { top: 96px } }
+.split .lcard-top { flex-direction: column; align-items: flex-start; gap: 8px }
+.split .lcard-head { width: 100% }

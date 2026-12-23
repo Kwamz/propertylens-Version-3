@@ -1370,6 +1370,7 @@ function addBase(m) {
     once(); let n = 0; const t = setInterval(() => { once(); if (++n > 25 || !m._container?.isConnected) clearInterval(t); }, 300); })
     .catch(() => {}); /* no base map: the pins and places still show on the plain background */
 }
+const MAP_CORE_KM = 40; /* a pin this far from the middle of the others doesn't set the opening view */
 function drawMap(items, { box, spot, onArea } = {}) {
   if (!window.L) { $("#map").innerHTML = '<div class="empty" style="height:100%;border:0">The map needs an internet connection.</div>'; return; }
   // On touch screens one finger scrolls the page past the map; two fingers pan and zoom it (Leaflet's pinch follows the fingers).
@@ -1435,7 +1436,20 @@ function drawMap(items, { box, spot, onArea } = {}) {
     });
   };
   map.on("zoomend", build);
-  if (!box && !keep) map.fitBounds(spot ? [...pts, [spot.lat, spot.lng]] : pts, { padding: [40, 40], maxZoom: 14 });
+  /* Open on where most listings are: one far-off pin shouldn't zoom the map out to the whole country.
+     The others stay one tap away behind "Show all". */
+  $("#mapall")?.remove();
+  if (!box && !keep) {
+    const all = spot ? [...pts, [spot.lat, spot.lng]] : pts;
+    const mid = k => pts.map(p => p[k]).sort((a, b) => a - b)[pts.length >> 1], c = L.latLng(mid(0), mid(1));
+    const core = spot ? all : pts.filter(p => c.distanceTo(p) <= MAP_CORE_KM * 1000);
+    const out = groups.filter((g, i) => !core.includes(pts[i])).reduce((n, g) => n + g.length, 0);
+    if (out && core.length >= Math.max(2, pts.length * .6)) {
+      map.fitBounds(core, { padding: [48, 48], maxZoom: 14 });
+      $("#map").parentElement.insertAdjacentHTML("beforeend", `<button type="button" class="btn small map-all" id="mapall">Show all ${items.length.toLocaleString()} · ${out.toLocaleString()} outside this view</button>`);
+      $("#mapall").onclick = e => { map.fitBounds(all, { padding: [40, 40], maxZoom: 14 }); map.once("moveend", () => { if (btn) btn.hidden = true; }); e.currentTarget.remove(); $("#map").focus({ preventScroll: true }); };
+    } else map.fitBounds(all, { padding: [40, 40], maxZoom: 14 });
+  }
   build();
 }
 /* Short price for a map pin: US$450k, GHS 1.45m, US$3.5k/mo */
