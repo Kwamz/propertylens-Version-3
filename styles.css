@@ -2283,3 +2283,61 @@ html, body { overflow-x: clip }
   .bx tbody td { height: auto; display: flex; align-items: center; min-height: 42px; padding: 0 12px 8px }
   .bx tbody td:not(.on) .bx-no { margin-block: 0 }
 }
+
+/* ---------- phones and touch screens: every text link and small control gets a 44px tap area ---------- */
+@media (pointer: coarse), (max-width: 640px) {
+  .hero-maplink, .hero-photo .hero-maplink, .hero-play, .fcard-cta, .featured-all, .report-link, .cmp-rm, .saved-clear, .dash-confirm,
+  a.text-link, button.text-link, .ctray-head .text-link, .saved-undo .text-link, .vchip, .hero-photo .buy-types a {
+    display: inline-flex; align-items: center; min-height: 44px }
+  .featured-all { margin-top: 14px }
+  .hero-photo .buy-types { gap: 0 18px }
+  .cmp-rm, .cmp-names .cmp-rm { margin-top: 0 }
+  .leaflet-touch .leaflet-bar a, .leaflet-bar a { width: 44px !important; height: 44px !important; line-height: 44px !important; font-size: 22px !important }
+}
+/* small labels: nothing below 12px */
+.cmp-best { font-size: 12px }
+.dash-flags .chip { font-size: 12px }
+@media (max-width: 560px) { .vladder-t { font-size: 12px } }
+.av-sm, .lcard-prov .av { font-size: 11px }
+
+/* ---------- dashboard, tightened ----------
+   The four figures read as one strip rather than four boxes; a finished verification is a slim
+   confirmation instead of a full panel; a row's notes line up under its title, not its photo;
+   and on phones each row is two short lines of controls instead of a column of labels. */
+.dash .stats { gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); overflow: hidden }
+.dash .stats > .panel { border: 0; border-radius: 0; box-shadow: none; background: none; padding: 18px 20px }
+.dash .stats > .panel + .panel { border-left: 1px solid var(--line-soft) }
+@media (max-width: 560px) {
+  .dash .stats:not(.stats-4) { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .dash .stats:not(.stats-4) > .panel { padding: 14px 12px }
+  .dash .stats:not(.stats-4) .stat { font-size: 21px }
+  .dash .stats:not(.stats-4) .note { font-size: 12.5px; white-space: normal; line-height: 1.4; max-height: 2.8em; overflow: hidden }
+}
+.dash .stats-4 > .panel:first-child .stat { font-size: 26px }
+.pv-done { gap: 10px; padding-block: 18px }
+.pv-done .vhead { align-items: flex-start }
+.pv-done .actions { margin: 0; gap: 6px }
+.pv-done > .note:last-child { font-size: 13.5px; margin: 0 }
+.dash-table td:first-child .dash-flags { padding-left: 76px }
+@media (max-width: 560px) {
+  .dash .stats-4 { gap: 0 }
+  .dash .stats-4 > .panel { padding: 14px 12px }
+  .dash .stats-4 > .panel:first-child { border-bottom: 1px solid var(--line-soft) }
+  .dash .stats-4 > .panel:nth-child(2) { border-left: 0 }
+  .dash .stats-4 > .panel:first-child .stat { font-size: 22px }
+}
+@media (max-width: 760px) {
+  .dash-table tr { grid-template-columns: minmax(0, 1fr) auto; gap: 12px 16px }
+  .dash-table td:nth-child(4) { grid-column: 1 }
+  .dash-table td.r { grid-column: 2; align-self: end; justify-self: end; text-align: right }
+  .dash-table td:nth-child(3) { justify-self: end; text-align: right }
+  .dash-table td:not(:first-child):not(.r)::before { font-size: 12px; margin-bottom: 4px }
+  .dash-table .dash-status select { min-width: 0; width: 100%; max-width: 220px; height: 44px }
+  .dash-me-wrap { width: 100%; justify-content: space-between }
+  .dash-who .dash-av { display: none }
+  .dash-me { justify-items: start; text-align: left }
+}
+/* links inside a sentence keep flowing with it: padding gives the finger room without breaking the line */
+@media (pointer: coarse), (max-width: 640px) {
+  .dash-flags .text-link, .dash-me .text-link, .note .text-link { display: inline; min-height: 0; padding-block: 12px; margin-block: -12px }
+}
