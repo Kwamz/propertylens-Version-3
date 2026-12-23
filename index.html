@@ -2059,16 +2059,16 @@ function renderAccount() {
   $("#app").innerHTML = `<div class="page wrap prof-page">
     <header class="panel prof-top">${avatarHTML(key, s.name, "av-xl")}
       <div class="prof-id"><h1>Your profile</h1><p class="prof-who"><b>${esc(s.name)}</b>${s.business && s.business !== s.name ? ` · ${esc(s.business)}` : ""} · ${a || s.moderator ? role[1] : `Sample ${role[1].toLowerCase()}`}${a ? ` · ${esc(a.email)}` : ""}</p>
-        <p class="note">${isProv ? "Shown on your public profile and beside your listings, so home seekers can see who they're dealing with." : "Shown in the header when you're logged in."} JPG, PNG or WebP. We crop it to a square.</p>
         <div class="actions"><label class="btn small cta prof-up"><input type="file" id="prof-file" accept="image/*" class="visually-hidden">${pr.photo ? "Change picture" : "Upload a picture"}</label>
             ${pr.photo ? '<button type="button" class="btn small ghost" id="prof-rm">Remove</button>' : ""}</div>
+        <p class="note prof-hint">${isProv ? "Your picture shows on your public profile and beside your listings, so home seekers can see who they're dealing with." : "Your picture shows in the header when you're logged in."} JPG, PNG or WebP, cropped to a square.</p>
         <p class="note prof-err" id="prof-err" role="alert" hidden></p></div>
       <div class="prof-top-acts">${listed ? `<a href="#/providers/${encodeURIComponent(s.providerId)}" class="btn ghost small">View your public profile</a>` : ""}<a href="#/logout" class="btn ghost small">Log out</a></div></header>
     ${profFlash ? `<div class="banner good" role="status" id="prof-flash" tabindex="-1">${profFlash}</div>` : ""}
     <div class="prof-grid">
     <form class="panel prof-form" id="prof-form" novalidate><h2>Your details</h2>
       <div class="prof-row2">
-      <label class="field"><span class="f-lab">Name${canRename ? " *" : ""}</span><input class="input" name="name" maxlength="60" autocomplete="name" value="${esc(s.name)}" ${canRename ? "required" : "readonly"}>${canRename ? "" : '<span class="note">Sample provider names come from the demo data.</span>'}</label>
+      <label class="field"><span class="f-lab">Name${canRename ? " *" : ""}</span><input class="input" name="name" maxlength="60" autocomplete="name" value="${esc(s.name)}" ${canRename ? "required" : "readonly"}>${canRename ? "" : `<span class="note">Sample ${isProv ? "provider" : "account"} names come from the demo data.</span>`}</label>
       ${isProv ? `<label class="field"><span class="f-lab">Business name <span class="note">optional</span></span><input class="input" name="business" maxlength="80" autocomplete="organization" value="${esc(s.business || "")}" ${canRename ? "" : "readonly"}></label>` : ""}
       </div>
       <div class="prof-row2">
@@ -2079,13 +2079,13 @@ function renderAccount() {
       <p class="note prof-err" id="form-err" role="alert" hidden></p>
       <div class="actions"><button class="btn cta">Save profile</button></div></form>
     <aside class="prof-side">
-    <section class="panel"><h2>Account</h2><dl class="prof-facts">
+    ${a ? `<section class="panel prof-acct"><h2>Account</h2><dl class="prof-facts">
       ${a ? `<div><dt>Email</dt><dd>${esc(a.email)}</dd></div>` : ""}
       <div><dt>Account type</dt><dd>${role[1]}</dd></div>
-      ${a ? `<div><dt>Member since</dt><dd>${longDate(fromIso(a.created))}</dd></div>` : ""}</dl></section>
-    ${s.providerId ? `<section class="panel"><h2>Listings and placements</h2><p class="note">Add listings, get verified and manage Boost, Featured and Spotlight placements from your dashboard.</p><div class="actions"><a href="#/dashboard" class="btn cta">Open your dashboard</a><a href="#/dashboard/new" class="btn ghost">Add a listing</a></div></section>`
-      : `<section class="panel"><h2>Your shortlist</h2><p class="note">${saved ? `${saved} propert${saved === 1 ? "y" : "ies"} picked to compare.` : "Nothing picked to compare yet."} ${favs ? `<a href="#/saved">${favs} saved propert${favs === 1 ? "y" : "ies"}</a>.` : "No saved properties yet."}</p><div class="actions">${saved > 1 ? `<a href="${hrefFor("/compare", { ids: getCmp().join(",") })}" class="btn cta">Compare them</a>` : ""}<a href="#/" class="btn ghost">Browse listings</a></div></section>`}
-    ${a ? `<section class="panel"><h2>Delete account</h2><p class="note">Removes your account and profile from this browser. Your shortlist and comparisons stay until you clear them.</p><button type="button" class="btn danger" id="del-acct" style="justify-self:start">Delete account</button></section>` : ""}
+      <div><dt>Member since</dt><dd>${longDate(fromIso(a.created))}</dd></div></dl></section>` : ""}
+    ${s.providerId ? `<section class="panel prof-next"><h2>Listings and placements</h2><p class="note">Add listings, get verified and manage Boost, Featured and Spotlight placements from your dashboard.</p><div class="actions"><a href="#/dashboard" class="btn cta">Open your dashboard</a><a href="#/dashboard/new" class="btn ghost">Add a listing</a></div></section>`
+      : `<section class="panel prof-next"><h2>Your shortlist</h2><p class="note">${saved ? `${saved} propert${saved === 1 ? "y" : "ies"} picked to compare.` : "Nothing picked to compare yet."} ${favs ? `<a href="#/saved">${favs} saved propert${favs === 1 ? "y" : "ies"}</a>.` : "No saved properties yet."}</p><div class="actions">${saved > 1 ? `<a href="${hrefFor("/compare", { ids: getCmp().join(",") })}" class="btn cta">Compare them</a>` : ""}<a href="#/" class="btn ghost">Browse listings</a></div></section>`}
+    ${a ? `<section class="panel prof-del"><h2>Delete account</h2><p class="note">Removes your account and profile from this browser. Your shortlist and comparisons stay until you clear them.</p><button type="button" class="btn danger" id="del-acct" style="justify-self:start">Delete account</button></section>` : ""}
     </aside></div></div>`;
   if (profFlash) { profFlash = ""; setTimeout(() => $("#prof-flash")?.focus()); }
   const err = (id, t) => { const el = $(id); el.textContent = t; el.hidden = !t; };

@@ -2341,3 +2341,25 @@ html, body { overflow-x: clip }
 @media (pointer: coarse), (max-width: 640px) {
   .dash-flags .text-link, .dash-me .text-link, .note .text-link { display: inline; min-height: 0; padding-block: 12px; margin-block: -12px }
 }
+
+/* ---------- profile, regrouped ----------
+   The picture controls sit right under the name with a one-line hint, instead of a paragraph
+   pushing the button down. On phones the next step comes before the form, and deleting the
+   account sits last. */
+.prof-top { align-items: center }
+.prof-id { gap: 4px }
+.prof-id > .actions { margin-top: 10px }
+.prof-id > .prof-hint { margin: 2px 0 0; font-size: 13.5px; max-width: 72ch }
+.prof-next .note a { color: var(--accent); font-weight: 600 }
+@media (max-width: 860px) {
+  .prof-side { display: contents }
+  .prof-side > .prof-next { order: -1 }
+  .prof-grid > .prof-form { order: 0 }
+  .prof-side > .prof-acct { order: 1 }
+  .prof-side > .prof-del { order: 2 }
+}
+@media (max-width: 560px) {
+  .prof-top { grid-template-columns: auto minmax(0, 1fr); gap: 12px 16px; align-items: start }
+  .prof-top > .av-xl { width: 64px; height: 64px; font-size: 22px }
+  .prof-id h1 { font-size: 24px }
+}
