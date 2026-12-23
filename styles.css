@@ -2199,3 +2199,18 @@ html, body { overflow-x: clip }
 }
 /* featured photos drift with the scroll, so they stay on their own layer */
 @media (prefers-reduced-motion: no-preference) { .fcard-media > a { will-change: transform } }
+
+/* ---------- trust page: on phones and tablets the contents list becomes a strip of chips pinned under the header ---------- */
+@media (max-width: 860px) {
+  .tp-toc { display: block; position: sticky; top: 70px; z-index: 20; margin: -8px -16px 20px; padding: 8px 0;
+    background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line) }
+  .tp-toc h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+  .tp-toc ul { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; border: 0; padding: 0 16px; scroll-padding-inline: 16px }
+  .tp-toc ul::-webkit-scrollbar { display: none }
+  .tp-toc li { flex: none }
+  .tp-toc button { width: auto; min-height: 40px; margin: 0; padding: 0 14px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--surface); font-size: 14px; white-space: nowrap; color: var(--ink-2) }
+  .tp-toc button:hover { background: var(--sunk) }
+  .tp-toc button[aria-current] { border-color: var(--ink); background: var(--ink); color: var(--bg); font-weight: 600 }
+  .tp-toc button:focus-visible { outline-offset: 2px }
+  .tp-sec { scroll-margin-top: 152px }
+}

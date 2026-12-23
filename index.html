@@ -1668,7 +1668,10 @@ function renderTrust() {
   <section id="tp-privacy" class="tp-sec" aria-labelledby="tp-privacy-h"><h2 id="tp-privacy-h">Privacy and the rules we follow</h2><p class="tp-lead">We handle personal data in line with Ghana's Data Protection Act, 2012 (Act 843), and expect agents to be registered under the Real Estate Agency Act, 2020 (Act 1041). PropertyLens does not take rent, deposits or purchase money in this version.</p></section>
   </div></div>`;
   const btns = [...document.querySelectorAll(".tp-toc [data-go]")];
-  const mark = id => btns.forEach(b => b.toggleAttribute("aria-current", b.dataset.go === id));
+  const strip = document.querySelector(".tp-toc ul");
+  const mark = id => btns.forEach(b => { const on = b.dataset.go === id; b.toggleAttribute("aria-current", on);
+    /* phones: the contents list is a sideways strip of chips; keep the current one in view, without moving the page */
+    if (on && strip.scrollWidth > strip.clientWidth) { const l = b.offsetLeft - (strip.clientWidth - b.offsetWidth) / 2; strip.scrollTo({ left: Math.max(0, l), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } });
   btns.forEach(b => b.onclick = () => { const t = document.getElementById(b.dataset.go); const h = t.querySelector("h2");
     t.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
     h.tabIndex = -1; h.focus({ preventScroll: true }); mark(b.dataset.go); });
